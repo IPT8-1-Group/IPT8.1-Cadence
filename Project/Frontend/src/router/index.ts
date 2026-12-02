@@ -12,6 +12,7 @@ import DetailedPlanningView from '@/pages/Courses/DetailedPlanningView.vue'
 import OutlinePlanningView from '@/pages/Courses/OutlinePlanningView.vue'
 import Settings from '@/pages/Settings/SettingsView.vue'
 import { useAuthStore } from '@/stores/authStore.ts'
+import SetPasswordView from '@/pages/Auth/SetPasswordView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -57,6 +58,12 @@ const router = createRouter({
       path: '/registrationrequest',
       component: RegistrationRequestsView,
       meta: { requiresAuth: true },
+    },
+    {
+      name: 'SetPassword',
+      path: '/set-password',
+      component: SetPasswordView,
+      meta: { requiresAuth: false },
     },
     {
       name: 'Users',

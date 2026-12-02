@@ -190,7 +190,9 @@ async function sendRegisterRequest() {
         </p>
 
         <form class="flex flex-col w-full gap-3" @submit.prevent="sendRegisterRequest">
-          <div class="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-2">
+          <div
+            class="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-2"
+          >
             <InputComp
               v-model="firstName"
               :required="true"
@@ -279,6 +281,14 @@ async function sendRegisterRequest() {
               <i class="fa-solid fa-angle-right"></i>
             </Svg>
           </button>
+
+          <RouterLink
+            to="/login"
+            type="submit"
+            class="flex items-center justify-center gap-1 cursor-pointer lift-hover w-full rounded-xl bg-transparent px-5 py-3 text-sm font-semibold text-[var(--primary-color)] border-2 border-[var(--primary-color)] transition duration-200 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--primary-color)] focus-visible:ring-offset-2 active:scale-[0.98]"
+          >
+            Schon ein Konto?
+          </RouterLink>
 
           <p v-if="error" class="text-[var(--error-color)] text-xs my-2">
             {{ error?.trim() }}

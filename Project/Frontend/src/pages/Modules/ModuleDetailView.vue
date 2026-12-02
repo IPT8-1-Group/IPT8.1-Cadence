@@ -5,12 +5,13 @@ import SectionComp from '@/components/ui/SectionComp.vue'
 import { useModuleStore } from '@/stores/moduleStore.ts'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
-import type { ModuleDetail } from '@/types/module.ts'
+import type { ModuleDetail, PatchModuleRequest } from '@/types/module.ts'
 import { getModuleIcon } from '@/utils/moduleIcon.ts'
 import SwitchButton from '@/components/modules/SwitchButton.vue'
 import PushInNotification from '@/components/ui/PushInNotification.vue'
 import router from '@/router'
 import { notification, showNotification, undoNotification } from '@/utils/notification.ts'
+import UpdateModule from '@/components/modules/UpdateModule.vue'
 
 const moduleStore = useModuleStore()
 
@@ -20,11 +21,48 @@ const moduleId = computed(() => {
 })
 
 const moduleData = ref<ModuleDetail | null>(null)
+const updateModuleIsOpen = ref(false)
+const updateModuleIsSaving = ref(false)
+const updateModuleError = ref<string | null>(null)
+
+function openUpdateModule() {
+  if (!moduleData.value || updateModuleIsSaving.value) return
+  updateModuleError.value = null
+  updateModuleIsOpen.value = true
+}
+
+function closeUpdateModule() {
+  if (updateModuleIsSaving.value) return
+  updateModuleIsOpen.value = false
+  updateModuleError.value = null
+}
+
+async function onUpdateModule(module: PatchModuleRequest) {
+  if (!moduleData.value || updateModuleIsSaving.value) return
+  updateModuleIsSaving.value = true
+  updateModuleError.value = null
+  try {
+    const data = await moduleStore.patchModule(moduleData.value.id, module)
+    if (!data) {
+      updateModuleError.value = moduleStore.error ?? 'Modul konnte nicht aktualisiert werden.'
+      return
+    }
+    moduleData.value = { ...moduleData.value, ...data }
+    description.value = data.description ?? ''
+    learningObj.value = moduleData.value.learningObjectives
+    descriptionEditIsOn.value = false
+    updateModuleIsOpen.value = false
+    showNotification('Moduldaten gespeichert.')
+  } finally {
+    updateModuleIsSaving.value = false
+  }
+}
+
 onMounted(async () => {
   moduleData.value = (await moduleStore.getModuleById(moduleId.value)) ?? null
 
   if (moduleData.value !== undefined && moduleData.value !== null) {
-    description.value = moduleData.value.description!
+    description.value = moduleData.value.description ?? ''
     learningObj.value = moduleData.value.learningObjectives
   }
 })
@@ -38,12 +76,15 @@ async function changeDescription(editOn: boolean) {
     return (descriptionEditIsOn.value = !descriptionEditIsOn.value)
   }
 
-  await moduleStore.patchModule(moduleId.value, {
+  const data = await moduleStore.patchModule(moduleId.value, {
     description: description.value,
   })
 
-  changeDescIsSuccessfull.value = moduleStore.error == null
-  return (descriptionEditIsOn.value = !descriptionEditIsOn.value)
+  changeDescIsSuccessfull.value = Boolean(data)
+  if (data && moduleData.value) {
+    moduleData.value.description = data.description
+    descriptionEditIsOn.value = false
+  }
 }
 
 const learningObj = ref<string[]>([])
@@ -103,6 +144,22 @@ function removeLearningObjective(index: number) {
   <AppNavbar />
 
   <SectionComp>
+    <UpdateModule
+      v-if="updateModuleIsOpen && moduleData"
+      :key="moduleData.id"
+      :code="moduleData.code"
+      :title="moduleData.title"
+      :description="moduleData.description"
+      :learning-objectives="moduleData.learningObjectives"
+      :saving="updateModuleIsSaving"
+      @close="closeUpdateModule"
+      @update="onUpdateModule"
+    >
+      <p v-if="updateModuleError" role="alert" class="text-[var(--error-color)] text-xs my-2">
+        {{ updateModuleError }}
+      </p>
+    </UpdateModule>
+
     <Transition name="notification">
       <PushInNotification
         v-if="notification"
@@ -143,8 +200,10 @@ function removeLearningObjective(index: number) {
 
           <div class="flex w-full flex-nowrap items-center gap-2 sm:w-auto sm:flex-wrap">
             <button
+              @click="openUpdateModule"
+              :disabled="!moduleData"
               type="button"
-              class="lift-hover flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-[var(--border-color)] bg-[var(--surface-color)] px-3 text-sm text-[var(--text-color)] shadow-sm min-h-11 flex-1 justify-center sm:min-h-0 sm:flex-none"
+              class="focus-visible:outline-1 lift-hover flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-[var(--border-color)] bg-[var(--surface-color)] px-3 text-sm text-[var(--text-color)] shadow-sm min-h-11 flex-1 justify-center sm:min-h-0 sm:flex-none"
             >
               <i class="fa-solid fa-pencil"></i>
               Bearbeiten
@@ -153,7 +212,7 @@ function removeLearningObjective(index: number) {
               type="button"
               aria-label="Kopieren"
               title="Kopieren"
-              class="lift-hover flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-[var(--border-color)] bg-[var(--surface-color)] px-3 text-sm text-[var(--text-color)] shadow-sm h-11 w-11 shrink-0 justify-center px-0 sm:h-10 sm:w-auto sm:px-3"
+              class="focus-visible:outline-1 lift-hover flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-[var(--border-color)] bg-[var(--surface-color)] px-3 text-sm text-[var(--text-color)] shadow-sm h-11 w-11 shrink-0 justify-center px-0 sm:h-10 sm:w-auto sm:px-3"
             >
               <i class="fa-regular fa-copy"></i>
               <span class="hidden sm:inline">Kopieren</span>
@@ -161,7 +220,7 @@ function removeLearningObjective(index: number) {
             <button
               @click="deleteModule"
               type="button"
-              class="lift-hover flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-[#F08A8A] bg-[var(--surface-color)] px-3 text-sm text-[#E5383B] shadow-sm min-h-11 flex-1 justify-center sm:min-h-0 sm:flex-none"
+              class="focus-visible:outline-1 focus-visible:outline-[var(--error-color)] lift-hover flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-[#F08A8A] bg-[var(--surface-color)] px-3 text-sm text-[#E5383B] shadow-sm min-h-11 flex-1 justify-center sm:min-h-0 sm:flex-none"
             >
               <i class="fa-regular fa-trash-can"></i>
               Löschen
@@ -214,21 +273,21 @@ function removeLearningObjective(index: number) {
         >
           <button
             type="button"
-            class="-mb-px shrink-0 cursor-pointer border-b-[3px] border-[var(--secondary-color)] px-3 pb-3 text-base font-semibold text-[var(--text-color)]"
+            class="focus-visible:outline-1 -mb-px shrink-0 cursor-pointer border-b-[3px] border-[var(--secondary-color)] px-3 pb-3 text-base font-semibold text-[var(--text-color)]"
           >
             Übersicht
           </button>
           <RouterLink
             :to="`/outlinePlanning/${moduleId}`"
             type="button"
-            class="-mb-px shrink-0 cursor-pointer border-b-[3px] border-transparent hover:border-[var(--secondary-color-light)] px-3 pb-3 text-base text-[var(--text-color-light)] hover:text-[var(--text-color)]"
+            class="focus-visible:outline-1 -mb-px shrink-0 cursor-pointer border-b-[3px] border-transparent hover:border-[var(--secondary-color-light)] px-3 pb-3 text-base text-[var(--text-color-light)] hover:text-[var(--text-color)]"
           >
             Grobplanung
           </RouterLink>
           <RouterLink
             :to="`/detailedplanning/${moduleId}`"
             type="button"
-            class="-mb-px shrink-0 cursor-pointer border-b-[3px] border-transparent hover:border-[var(--secondary-color-light)] px-3 pb-3 text-base text-[var(--text-color-light)] hover:text-[var(--text-color)]"
+            class="focus-visible:outline-1 -mb-px shrink-0 cursor-pointer border-b-[3px] border-transparent hover:border-[var(--secondary-color-light)] px-3 pb-3 text-base text-[var(--text-color-light)] hover:text-[var(--text-color)]"
           >
             Feinplanung
           </RouterLink>
@@ -405,7 +464,7 @@ function removeLearningObjective(index: number) {
               :disabled="!learningObjEditIsOn"
               :readonly="!learningObjEditIsOn"
               alt="lernziel"
-              class="w-full min-w-0 max-w-[500px] disabled:border-transparent disabled:px-0 sm:disabled:border-[var(--primary-color)] sm:disabled:px-2 focus:outline-1 outline-[var(--primary-color)] border border-[var(--primary-color)] rounded-lg px-2 py-1"
+              class="w-full min-w-0 max-w-[500px] disabled:border-transparent disabled:px-0 sm:disabled:border-[var(--primary-color)] sm:disabled:px-2 focus-visible:outline-1 outline-[var(--primary-color)] border border-[var(--primary-color)] rounded-lg px-2 py-1"
             />
             <Svg
               v-if="learningObjEditIsOn"
