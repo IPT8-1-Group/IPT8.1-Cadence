@@ -26,12 +26,12 @@ async function sendLogout() {
   >
     <RouterLink
       to="/dashboard"
-      class="order-1 md:order-none border-none! col-span-1 flex items-center justify-center min-w-[30px] h-full"
+      class="focus-visible:outline-1 order-1 md:order-none border-none! rounded-lg col-span-1 flex items-center justify-center min-w-[30px] h-full"
     >
       <Logo class="w-[120px] min-w-[100px]"></Logo>
     </RouterLink>
     <div
-      class="fixed inset-x-0 bottom-0 z-999 order-3 md:static md:order-none col-span-2 md:col-span-5 flex items-center justify-center gap-2 border-t border-[var(--border-color)] bg-[var(--surface-color)] px-3 pt-1 pb-0 md:border-0 md:bg-transparent md:px-0 md:py-0 md:gap-1 md:justify-start"
+      class="fixed inset-x-0 bottom-0 z-999 order-3 md:static md:order-none col-span-2 md:col-span-5 flex items-center justify-center gap-2 border-t border-[var(--border-color)] bg-[var(--surface-color)] px-3 pt-3 pb-0 md:border-0 md:bg-transparent md:px-0 md:py-0 md:gap-1 md:justify-start"
     >
       <slot></slot>
     </div>
@@ -40,7 +40,7 @@ async function sendLogout() {
       <RouterLink
         to="/settings"
         aria-label="Einstellungen"
-        class="hover:border-[var(--secondary-color)] hover:text-[var(--secondary-color)] transition duration-200 text-[var(--text-color-light)] cursor-pointer px-3 py-2 flex items-center justify-center h-full gap-2 text-sm font-semibold border border-[var(--border-color)] rounded-xl"
+        class="focus-visible:outline-1 hover:border-[var(--secondary-color)] hover:text-[var(--secondary-color)] transition duration-200 text-[var(--text-color-light)] cursor-pointer px-3 py-2 flex items-center justify-center h-full gap-2 text-sm font-semibold border border-[var(--border-color)] rounded-xl"
       >
         <Svg class="svg">
           <i class="fa-solid fa-gear"></i>
@@ -51,7 +51,7 @@ async function sendLogout() {
         @click="sendLogout"
         type="button"
         aria-label="Abmelden"
-        class="hover:border-[var(--secondary-color)] hover:text-[var(--secondary-color)] transition duration-200 text-[var(--text-color-light)] cursor-pointer px-3 py-2 flex items-center justify-center h-full gap-2 text-sm font-semibold border border-[var(--border-color)] rounded-xl"
+        class="focus:outline-1 hover:border-[var(--secondary-color)] hover:text-[var(--secondary-color)] transition duration-200 text-[var(--text-color-light)] cursor-pointer px-3 py-2 flex items-center justify-center h-full gap-2 text-sm font-semibold border border-[var(--border-color)] rounded-xl"
       >
         <Svg class="svg">
           <i class="fa-solid fa-arrow-right-from-bracket"></i>
