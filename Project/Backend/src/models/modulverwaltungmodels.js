@@ -96,6 +96,47 @@ async function patchModule(id, fields) {
   }
 }
 
+async function replaceLearningObjectives(id, learningObjectives) {
+  const connection = await pool.getConnection();
+  try {
+    await connection.beginTransaction();
+    // Serialisiert gleichzeitige Ersetzungen fuer dasselbe Modul.
+    const [modules] = await connection.query(
+      "SELECT id FROM Module WHERE id = ? FOR UPDATE",
+      [id],
+    );
+    if (!modules.length) {
+      await connection.rollback();
+      return undefined;
+    }
+
+    await connection.query(
+      "DELETE FROM ModuleLearningObjective WHERE fk_module = ?",
+      [id],
+    );
+    if (learningObjectives.length) {
+      const rows = learningObjectives.map((objective, position) => [
+        id,
+        objective,
+        position,
+      ]);
+      await connection.query(
+        "INSERT INTO ModuleLearningObjective (fk_module, objective, position) VALUES ?",
+        [rows],
+      );
+    }
+
+    const module = await getModuleById(id, connection);
+    await connection.commit();
+    return module;
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
+}
+
 async function deleteModule(id) {
   const connection = await pool.getConnection();
   try {
@@ -134,5 +175,6 @@ module.exports = {
   getModuleStatistics,
   createModule,
   patchModule,
+  replaceLearningObjectives,
   deleteModule,
 };
