@@ -66,7 +66,7 @@ function onUpdate() {
     <form
       @submit.prevent="onUpdate"
       :aria-busy="saving"
-      class="max-h-[600px] overflow-y-auto flex h-full w-full max-w-[640px] flex-col rounded-3xl bg-[color:var(--surface-color)] shadow-2xl font-[family-name:var(--font-family)]"
+      class="max-h-[600px] overflow-y-auto flex h-fit w-full max-w-[640px] flex-col rounded-3xl bg-[color:var(--surface-color)] shadow-2xl font-[family-name:var(--font-family)]"
     >
       <div
         class="flex items-center justify-between border-b border-[color:var(--border-color)] px-7 py-6"
@@ -131,29 +131,6 @@ function onUpdate() {
             placeholder="Worum geht es in diesem Modul?"
             class="focus:outline-1 outline-[var(--primary-color)] max-h-[250px] min-h-[100px] w-full rounded-xl border border-[color:var(--border-color)] bg-[color:var(--surface-color)] px-4 py-3 text-base text-[color:var(--text-color)] placeholder:text-[color:var(--text-color-light)]"
           ></textarea>
-        </div>
-
-        <div>
-          <div class="mb-2 flex items-baseline gap-2">
-            <span class="text-[15px] font-semibold text-[color:var(--primary-color)]"
-              >Lernziele</span
-            >
-          </div>
-          <div class="flex flex-col gap-2">
-            <input
-              v-for="(lernziel, i) in learningObjectives"
-              :key="i"
-              :value="lernziel"
-              :aria-label="`Lernziel ${i + 1}`"
-              readonly
-              type="text"
-              placeholder="z. B. REST-Schnittstellen anwenden"
-              class="focus:outline-1 outline-[var(--primary-color)] w-full rounded-xl border border-[color:var(--border-color)] bg-[color:var(--surface-color)] px-4 py-3 text-base text-[color:var(--text-color)] placeholder:text-[color:var(--text-color-light)]"
-            />
-          </div>
-          <p class="mt-2 text-sm text-[var(--text-color-light)]">
-            Das Bearbeiten von Lernzielen ist zurzeit nicht verfügbar.
-          </p>
         </div>
       </div>
       <div
