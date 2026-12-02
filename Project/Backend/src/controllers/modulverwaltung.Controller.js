@@ -188,10 +188,24 @@ exports.deleteModule = async (req, res) => {
 };
 
 exports.replaceLearningObjectives = async (req, res) => {
-  return sendError(
-    res,
-    501,
-    "MODULE_FIELD_UNSUPPORTED",
-    "Modullernziele können mit dem vorhandenen Datenbankschema nicht gespeichert werden.",
-  );
+  const id = parsePositiveInteger(req.params.moduleId);
+  if (id === null) {
+    return sendError(
+      res,
+      400,
+      "VALIDATION_ERROR",
+      "moduleId muss eine positive Ganzzahl sein.",
+    );
+  }
+  try {
+    const module = await moduleModel.replaceLearningObjectives(
+      id,
+      req.body.learningObjectives,
+    );
+    if (!module)
+      return sendError(res, 404, "NOT_FOUND", "Modul nicht gefunden.");
+    return res.json({ data: module });
+  } catch (error) {
+    return handleDatabaseError(res, error);
+  }
 };
