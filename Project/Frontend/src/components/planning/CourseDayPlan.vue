@@ -421,9 +421,9 @@ function closeEditor() {
             </div>
           </div>
 
-          <p v-if="plan.day.date !== null" class="text-sm text-[var(--text-color-light)]">
-            {{ courseDate(plan.day.date) }}
-          </p>
+          <!--          <p v-if="plan.day.date !== null" class="text-sm text-[var(&#45;&#45;text-color-light)]">-->
+          <!--            {{ courseDate(plan.day.date) }}-->
+          <!--          </p>-->
 
           <div class="flex flex-wrap items-center justify-start gap-4 sm:gap-6">
             <div class="flex items-center justify-start gap-2">
@@ -760,15 +760,15 @@ function closeEditor() {
             ><span>{{ element.topic }}</span></template
           >
         </Draggable>
-        <button
-          type="button"
-          :disabled="locked"
-          class="flex shrink-0 cursor-pointer gap-2 border-x border-[var(--border-color)] px-4 py-2 font-semibold whitespace-nowrap text-[var(--text-color-light)] select-none disabled:opacity-50 sm:px-6"
-          @click="openDayForm"
-        >
-          <Svg><i class="fa-solid fa-plus"></i></Svg>
-          <span>Tag hinzufügen</span>
-        </button>
+        <!--        <button-->
+        <!--          type="button"-->
+        <!--          :disabled="locked"-->
+        <!--          class="flex shrink-0 cursor-pointer gap-2 border-x border-[var(&#45;&#45;border-color)] px-4 py-2 font-semibold whitespace-nowrap text-[var(&#45;&#45;text-color-light)] select-none disabled:opacity-50 sm:px-6"-->
+        <!--          @click="openDayForm"-->
+        <!--        >-->
+        <!--          <Svg><i class="fa-solid fa-plus"></i></Svg>-->
+        <!--          <span>Tag hinzufügen</span>-->
+        <!--        </button>-->
       </div>
     </nav>
   </div>
