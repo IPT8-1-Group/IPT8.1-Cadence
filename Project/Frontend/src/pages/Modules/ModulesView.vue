@@ -7,13 +7,17 @@ import { computed, onMounted, ref } from 'vue'
 import { getModuleIcon } from '@/utils/moduleIcon.ts'
 import { useRouter } from 'vue-router'
 import type {
-  CreateModuleRequest,
   CreateModuleRequestALearningObj,
+  Module,
   ModuleListResponse,
+  PatchModuleRequest,
 } from '@/types/module.ts'
 import ModuleEditMenu from '@/components/modules/ModuleEditMenu.vue'
 import ModuleOptionsMenu from '@/components/modules/ModuleOptionsMenu.vue'
 import CreateModule from '@/components/modules/CreateModule.vue'
+import { notification, showNotification, undoNotification } from '@/utils/notification.ts'
+import PushInNotification from '@/components/ui/PushInNotification.vue'
+import UpdateModule from '@/components/modules/UpdateModule.vue'
 
 const moduleStore = useModuleStore()
 
@@ -46,30 +50,74 @@ onMounted(async () => {
   }
 })
 
-async function sendCreateModule(code: string, title: string, description: string) {
-  try {
-    await moduleStore.createModule({
-      code: code,
-      title: title,
-      description: description,
-    })
-  } catch (e) {
-    error.value = e instanceof Error ? e.message : 'Module erstellen fehlgeschlagen'
-  }
-}
-
 const router = useRouter()
 async function routerToModuleDetailed(id: number) {
   await router.push(`/moduleDetail/${id}`)
 }
 
-function moduleEditHandler(moduleId: number, event: string) {
+async function moduleEditHandler(moduleId: number, event: string) {
   if (event === 'details') {
+    if (updateModuleIsLoading.value || updateModuleIsSaving.value) return
+    updateModuleIsLoading.value = true
+    updateModuleError.value = null
+    try {
+      const module = await moduleStore.getModuleById(moduleId)
+      if (!module) {
+        showNotification(moduleStore.error ?? 'Modul konnte nicht geladen werden.')
+        return
+      }
+      selectedModule.value = module
+      updateModuleIsOpen.value = true
+    } finally {
+      updateModuleIsLoading.value = false
+    }
     return
   }
   if (event === 'outline') return router.push(`/outlinePlanning/${moduleId}`)
   if (event === 'detailPlan') return router.push(`/detailedplanning/${moduleId}`)
   else return
+}
+
+// edit module
+const updateModuleIsOpen = ref<boolean>(false)
+const updateModuleIsLoading = ref<boolean>(false)
+const updateModuleIsSaving = ref<boolean>(false)
+const updateModuleError = ref<string | null>(null)
+const selectedModule = ref<Module | null>(null)
+function switchUpdateModule() {
+  if (updateModuleIsSaving.value) return
+  updateModuleIsOpen.value = false
+  selectedModule.value = null
+  updateModuleError.value = null
+}
+
+async function onUpdateModule(module: PatchModuleRequest) {
+  if (updateModuleIsSaving.value) return
+  if (!selectedModule.value) return (updateModuleError.value = 'Keine Modul ID gesetzt.')
+  updateModuleError.value = null
+  updateModuleIsSaving.value = true
+  try {
+    const data = await moduleStore.patchModule(selectedModule.value.id, module)
+    if (!data) {
+      updateModuleError.value = moduleStore.error ?? 'Modul konnte nicht aktualisiert werden.'
+      return
+    }
+    const listItem = moduleData.value?.data.find((item) => item.id === data.id)
+    if (listItem) {
+      Object.assign(listItem, {
+        code: data.code,
+        title: data.title,
+        description: data.description,
+        createdAt: data.createdAt,
+        updatedAt: data.updatedAt,
+      })
+    }
+    updateModuleIsOpen.value = false
+    selectedModule.value = null
+    showNotification('Moduldaten gespeichert.')
+  } finally {
+    updateModuleIsSaving.value = false
+  }
 }
 
 // create module
@@ -94,11 +142,40 @@ async function onCreateModule(value: CreateModuleRequestALearningObj) {
 
   createModuleIsOpen.value = false
 }
+
+async function onDeleteModule(id: number) {
+  const errorMessage = 'Modul konnte nicht gelöscht werden.'
+
+  try {
+    await moduleStore.deleteModule(id)
+
+    showNotification(moduleStore.error == null ? 'Modul gelöscht.' : errorMessage)
+
+    if (moduleStore.error == null) {
+      setTimeout(() => router.push('/modules'), 1000)
+    }
+  } catch {
+    showNotification(errorMessage)
+  }
+}
 </script>
 <template>
   <AppNavbar></AppNavbar>
 
   <SectionComp>
+    <Transition name="notification">
+      <PushInNotification
+        v-if="notification"
+        :key="notification.id"
+        :notification="notification.message"
+        :undo-on="Boolean(notification.undo)"
+        @undo="undoNotification"
+        @close="notification = null"
+      >
+        <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+      </PushInNotification>
+    </Transition>
+
     <header class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5 mx-8 my-8">
       <div class="flex flex-col items-start justify-center gap-3 min-w-0">
         <h1>Module verwalten</h1>
@@ -142,6 +219,27 @@ async function onCreateModule(value: CreateModuleRequestALearningObj) {
           {{ createModuleError?.trim() }}
         </p>
       </CreateModule>
+
+      <UpdateModule
+        v-if="updateModuleIsOpen && selectedModule"
+        :key="selectedModule.id"
+        :code="selectedModule.code"
+        :title="selectedModule.title"
+        :description="selectedModule.description"
+        :learning-objectives="selectedModule.learningObjectives"
+        :saving="updateModuleIsSaving"
+        @close="switchUpdateModule"
+        @update="onUpdateModule"
+        class="mt-5"
+      >
+        <p v-if="updateModuleError" role="alert" class="text-[var(--error-color)] text-xs my-2">
+          {{ updateModuleError?.trim() }}
+        </p>
+      </UpdateModule>
+
+      <p v-if="updateModuleIsLoading" role="status" class="text-sm text-[var(--text-color-light)]">
+        Moduldaten werden geladen …
+      </p>
 
       <div
         v-for="module in filteredModuleData"
@@ -189,7 +287,7 @@ async function onCreateModule(value: CreateModuleRequestALearningObj) {
         </div>
         <div class="flex items-center justify-end gap-3 shrink-0">
           <ModuleEditMenu @select="moduleEditHandler(module.id, $event)"></ModuleEditMenu>
-          <ModuleOptionsMenu></ModuleOptionsMenu>
+          <ModuleOptionsMenu @delete="onDeleteModule(module.id)"></ModuleOptionsMenu>
         </div>
       </div>
 
@@ -205,3 +303,17 @@ async function onCreateModule(value: CreateModuleRequestALearningObj) {
     </div>
   </SectionComp>
 </template>
+
+<style scoped>
+.notification-leave-active {
+  transition:
+    opacity 250ms ease-out,
+    transform 250ms ease-out;
+  pointer-events: none;
+}
+
+.notification-leave-to {
+  opacity: 0;
+  transform: translateY(-20px);
+}
+</style>
