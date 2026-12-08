@@ -2,8 +2,13 @@ const grobplanungModel = require('../models/grobplanungModel');
 const sendError = require('../utils/apiError');
 
 async function getOutlines(req, res) {
+  for (const key of ['courseId', 'moduleId']) {
+    if (req.query[key] !== undefined && !/^[1-9]\d*$/.test(String(req.query[key])))
+      return sendError(res, 400, 'INVALID_FILTER', 'Ungültige Kurs- oder Modul-ID.');
+  }
+  if (req.query.courseId && req.query.moduleId) return sendError(res, 400, 'INVALID_FILTER', 'Nur einen Filter verwenden.');
   try {
-    const outlines = await grobplanungModel.getAllOutlines(req.query.courseId);
+    const outlines = await grobplanungModel.getAllOutlines(req.query.courseId, req.query.moduleId);
     res.json(outlines);
   } catch {
     sendError(res, 500, 'OUTLINES_LOAD_FAILED', 'Die Grobplanung konnte nicht geladen werden. Bitte versuchen Sie es später erneut.');
@@ -66,19 +71,42 @@ async function getOutline(req, res) {
 }
 
 async function createOutline(req, res) {
-  const { title, desc, fk_course, courseId, dayId = null } = req.body ?? {};
-  const cId = Number(fk_course || courseId);
-
-  if (!title || !cId) {
-    return sendError(res, 400, 'REQUIRED_FIELDS_MISSING', 'Titel und Kurs sind erforderlich.');
+  const { title, desc, fk_course, courseId, fk_module, moduleId, dayId = null } = req.body ?? {};
+  const cId = Number(fk_course ?? courseId) || null;
+  const mId = Number(fk_module ?? moduleId) || null;
+  const validId = id => Number.isSafeInteger(id) && id > 0;
+  if (typeof title !== 'string' || !title.trim() || title.trim().length > 100 ||
+      (desc != null && (typeof desc !== 'string' || desc.length > 255)) ||
+      (!validId(cId) && !validId(mId)) || (cId !== null && !validId(cId)) ||
+      (mId !== null && !validId(mId)) || (dayId !== null && !validId(dayId))) {
+    return sendError(res, 400, 'INVALID_OUTLINE', 'Titel und gültiges Modul sind erforderlich.');
   }
-
   try {
-    const id = await grobplanungModel.createOutline(title.trim(), desc || null, cId, dayId);
-    if (!id) return sendError(res, 404, 'COURSE_OR_DAY_NOT_FOUND', 'Kurs oder Kurstag nicht gefunden.');
-    res.status(201).json({ id, title: title.trim(), desc: desc || null, fk_course: cId });
+    const id = await grobplanungModel.createOutline(title.trim(), desc || null, cId, dayId, mId);
+    if (!id) return sendError(res, 404, 'MODULE_OR_DAY_NOT_FOUND', 'Modul, Kurs oder Kurstag nicht gefunden.');
+    res.status(201).json(await grobplanungModel.getOutlineById(id));
   } catch {
-    sendError(res, 500, 'OUTLINE_CREATE_FAILED', 'Der Grobplanungseintrag konnte nicht erstellt werden. Bitte versuchen Sie es später erneut.');
+    sendError(res, 500, 'OUTLINE_CREATE_FAILED', 'Das Thema konnte nicht erstellt werden.');
+  }
+}
+
+async function saveModuleLayout(req, res) {
+  const moduleId = Number(req.params.moduleId);
+  const positions = req.body?.positions;
+  if (!Number.isSafeInteger(moduleId) || moduleId < 1 || !Array.isArray(positions) ||
+      !positions.every(item => item && Number.isSafeInteger(item.outlineId) && item.outlineId > 0 &&
+        (item.dayIndex === null || (Number.isInteger(item.dayIndex) && item.dayIndex >= 0 && item.dayIndex < 365)) &&
+        Number.isInteger(item.position) && item.position >= 0) ||
+      new Set(positions.map(item => item.outlineId)).size !== positions.length) {
+    return sendError(res, 400, 'INVALID_LAYOUT', 'Ungültige Themenanordnung.');
+  }
+  try {
+    const result = await grobplanungModel.saveModuleLayout(moduleId, positions);
+    if (result === 'not_found') return sendError(res, 404, 'MODULE_NOT_FOUND', 'Modul nicht gefunden.');
+    if (result === 'changed') return sendError(res, 409, 'LAYOUT_CHANGED', 'Die Themenliste wurde verändert. Bitte neu laden.');
+    res.json({ status: 'saved' });
+  } catch {
+    sendError(res, 500, 'LAYOUT_SAVE_FAILED', 'Die Themenanordnung konnte nicht gespeichert werden.');
   }
 }
 
@@ -101,7 +129,9 @@ async function updateOutline(req, res) {
 
 async function deleteOutline(req, res) {
   try {
-    await grobplanungModel.deleteOutline(req.params.id);
+    const result = await grobplanungModel.deleteOutline(req.params.id);
+    if (result === 'linked') return sendError(res, 409, 'OUTLINE_LINKED', 'Das Thema wird in einer Feinplanung verwendet und kann nicht gelöscht werden.');
+    if (result === 'not_found') return sendError(res, 404, 'OUTLINE_NOT_FOUND', 'Thema nicht gefunden.');
     res.status(204).send();
   } catch {
     sendError(res, 500, 'OUTLINE_DELETE_FAILED', 'Der Grobplanungseintrag konnte nicht gelöscht werden. Bitte versuchen Sie es später erneut.');
@@ -109,26 +139,12 @@ async function deleteOutline(req, res) {
 }
 
 async function moveOutline(req, res) {
-  const { targetCourseId, fk_course, courseId } = req.body;
-  const newCourseId = targetCourseId || fk_course || courseId;
-
-  if (!newCourseId) {
-    return sendError(res, 400, 'TARGET_COURSE_REQUIRED', 'Bitte wählen Sie einen Zielkurs aus.');
-  }
-
-  try {
-    const updated = await grobplanungModel.moveOutline(req.params.id, newCourseId);
-    if (!updated) {
-      return sendError(res, 404, 'OUTLINE_NOT_FOUND', 'Der Grobplanungseintrag wurde nicht gefunden.');
-    }
-    res.json(updated);
-  } catch {
-    sendError(res, 500, 'OUTLINE_MOVE_FAILED', 'Der Grobplanungseintrag konnte nicht verschoben werden. ');
-  }
+  return sendError(res, 409, 'MODULE_TOPIC_SHARED', 'Themen gehören zum Modul und können nicht in eine andere Klasse verschoben werden.');
 }
 
 module.exports = {
   getOutlines,
+  saveModuleLayout,
   getPlacements,
   placeOutline,
   getOutline,
