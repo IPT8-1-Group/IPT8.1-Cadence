@@ -79,7 +79,7 @@ const dayTopics = [
 ]
 const dayRows: OutlineScheduleRow[] = dayTopics.map((topic) => ({
   key: `topic-${topic.id}`,
-  topic: { ...topic, fk_course: 1 },
+  topic: { ...topic, fk_course: null, fk_module: 1, day_index: 0, position: topic.id - 1 },
   topics: new Map(),
   sessions: new Map(),
 }))

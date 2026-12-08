@@ -15,7 +15,7 @@ async function sendLogout() {
     }
     await router.push('/login')
   } catch (e) {
-    error.value = e instanceof Error ? e.message : 'Anmeldung fehlgeschlagen'
+    error.value = e instanceof Error ? e.message : 'Abmeldung fehlgeschlagen'
   }
 }
 </script>
