@@ -4,7 +4,10 @@ export type Grobplanung = {
   id: number
   title: string
   desc: string | null
-  fk_course: number
+  fk_course: number | null
+  fk_module: number
+  day_index: number | null
+  position: number
 }
 
 export type UpdateGrobplanungRequest = {
@@ -13,7 +16,8 @@ export type UpdateGrobplanungRequest = {
 }
 
 export type CreateGrobplanungRequest = UpdateGrobplanungRequest & {
-  fk_course: number
+  fk_course?: number
+  fk_module?: number
   dayId?: number | null
 }
 

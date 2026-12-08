@@ -16,7 +16,6 @@ import { updateCourseAssessmentApi } from '@/api/course.api.ts'
 import type { ModuleDetail } from '@/types/module.ts'
 import CreateCourse from '@/components/courses/CreateCourse.vue'
 import OutlineCoursePlan from '@/components/planning/OutlineCoursePlan.vue'
-import OutlineClassSchedule from '@/components/planning/OutlineClassSchedule.vue'
 import type { CreateCourseRequest, CourseScheduleRequest } from '@/types/course'
 import { initializeCourseSchedule, validateCourseSchedule } from '@/services/courseSchedule'
 import { courseDateKey, shiftDate, weekStart } from '@/utils/outlineWeek'
@@ -214,24 +213,20 @@ async function saveAssessment() {
 const planningWeek = ref<string | null>(null)
 const planningLocked = ref(false)
 const planningVersion = ref(0)
+const planningDayCount = ref(1)
 const pageLoading = ref(false)
 const pageError = ref('')
 const isCreateCoursesVisible = ref(false)
 const createBusy = ref(false)
 const createError = ref('')
 const createdCourseId = ref<number | null>(null)
-const sourceCourseId = ref<number | null>(null)
 const planningRef = ref<{ addUnassignedTopic: () => void } | null>(null)
 function addTopicToTray() {
-  if (!assessmentCourseId.value || !planningRef.value) {
-    showNotification('Füge dem Modul zuerst eine Klasse hinzu.')
-    return
-  }
+  if (!moduleData.value || !planningRef.value) return
   if (planningLocked.value || assessmentBusy.value || editingAssessment.value || createBusy.value)
     return
   planningRef.value.addUnassignedTopic()
 }
-const emptyPlans = new Map()
 let pageRequest = 0
 
 async function loadPage() {
@@ -285,7 +280,6 @@ function openCreateCourse() {
     createBusy.value
   )
     return
-  sourceCourseId.value = assessmentCourseId.value
   createdCourseId.value = null
   createError.value = ''
   isCreateCoursesVisible.value = true
@@ -326,7 +320,6 @@ async function sendCreateCourse(data: CreateCourseRequest, schedule?: CourseSche
     }
     await initializeCourseSchedule(
       createdCourseId.value,
-      sourceCourseId.value,
       data.dayCount ?? 1,
       schedule,
     )
@@ -405,7 +398,7 @@ async function sendCreateCourse(data: CreateCourseRequest, schedule?: CourseSche
         :busy="createBusy"
         :created="createdCourseId !== null"
         with-schedule
-        :initial-day-count="selectedWeekdays.length || 1"
+        :initial-day-count="Math.max(planningDayCount, selectedWeekdays.length, 1)"
         :initial-date="planningWeek ?? courseDateKey(new Date()) ?? ''"
         :weekdays="selectedWeekdays.map((day) => (weekdays.indexOf(day) + 1) % 7)"
         @close="closeCreateCourse"
@@ -621,33 +614,20 @@ async function sendCreateCourse(data: CreateCourseRequest, schedule?: CourseSche
         <div class="col-span-full min-w-0">
           <OutlineCoursePlan
             ref="planningRef"
-            v-if="moduleData && assessmentCourseId"
+            v-if="moduleData && !pageLoading"
             :key="`${moduleData.id}:${assessmentCourseId}:${planningVersion}`"
             v-model:week="planningWeek"
-            :course-id="assessmentCourseId"
+            :course-id="assessmentCourseId ?? undefined"
             :module="moduleData"
             :courses="moduleCourses"
             :selected-weekdays="selectedWeekdays"
             planning-only
             :disabled="isCreateCoursesVisible || assessmentBusy || editingAssessment"
             @busy="planningLocked = $event"
+            @day-count="planningDayCount = $event"
             @add-class="openCreateCourse"
           />
-          <OutlineClassSchedule
-            v-else-if="moduleData && !pageLoading"
-            :courses="[]"
-            :plans="emptyPlans"
-            :day-names="selectedWeekdays"
-            :week="planningWeek ?? weekStart(courseDateKey(new Date())!)"
-            :locked="isCreateCoursesVisible"
-            @navigate="
-              planningWeek = shiftDate(
-                planningWeek ?? weekStart(courseDateKey(new Date())!),
-                $event,
-              )
-            "
-            @add-class="openCreateCourse"
-          />
+
         </div>
       </div>
 
@@ -656,7 +636,6 @@ async function sendCreateCourse(data: CreateCourseRequest, schedule?: CourseSche
           @click="addTopicToTray"
           :disabled="
             !moduleData ||
-            !assessmentCourseId ||
             planningLocked ||
             assessmentBusy ||
             editingAssessment ||
