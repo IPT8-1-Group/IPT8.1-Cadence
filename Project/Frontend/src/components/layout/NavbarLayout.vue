@@ -25,7 +25,7 @@ async function sendLogout() {
     class="z-999 sticky inset-x-0 top-0 bg-[var(--surface-color)] px-3 py-3 md:px-6 grid grid-cols-2 md:grid-cols-8 gap-2 md:gap-5 items-center justify-center w-full border border-transparent border-b-[var(--border-color)]"
   >
     <RouterLink
-      to="/dashboard"
+      :to="authStore.isAdmin ? '/registrationrequest' : '/dashboard'"
       class="focus-visible:outline-1 order-1 md:order-none border-none! rounded-lg col-span-1 flex items-center justify-center min-w-[30px] h-full"
     >
       <Logo class="w-[120px] min-w-[100px]"></Logo>

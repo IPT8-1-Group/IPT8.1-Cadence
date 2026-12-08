@@ -18,7 +18,7 @@ const router = useRouter()
 async function sendLogin() {
   try {
     const valid = await authStore.login(email.value, password.value)
-    if (valid) return router.push('/dashboard')
+    if (valid) return await router.replace({ name: authStore.isAdmin ? 'RegistrationRequest' : 'Dashboard' })
     error.value = authStore.error
   } catch (e) {
     error.value = e instanceof Error ? e.message : 'Anmeldung fehlgeschlagen'

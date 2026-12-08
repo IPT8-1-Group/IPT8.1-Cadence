@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue'
 import AppNavbar from '@/components/layout/AppNavbar.vue'
+import AuthNavbar from '@/components/layout/AuthNavbar.vue'
 import SectionComp from '@/components/ui/SectionComp.vue'
 import Svg from '@/components/ui/Svg.vue'
 import { applyThemePreference, getThemePreference, type ThemePreference } from '@/utils/theme.ts'
@@ -179,7 +180,8 @@ function selectTheme(theme: ThemePreference) {
 </script>
 
 <template>
-  <AppNavbar></AppNavbar>
+  <AuthNavbar v-if="authStore.isAdmin" />
+  <AppNavbar v-else />
 
   <SectionComp>
     <header
