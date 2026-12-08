@@ -63,3 +63,17 @@ export function placeOutlineApi(courseId: number, placement: PlaceOutlineRequest
     body: JSON.stringify(placement),
   })
 }
+
+export function getModuleOutlinesApi(moduleId: number): Promise<Grobplanung[]> {
+  return apiFetch(`/grobplanung?moduleId=${moduleId}`)
+}
+
+export function saveModuleOutlineLayoutApi(
+  moduleId: number,
+  positions: { outlineId: number; dayIndex: number | null; position: number }[],
+): Promise<void> {
+  return apiFetch(`/grobplanung/module/${moduleId}/layout`, {
+    method: 'PUT',
+    body: JSON.stringify({ positions }),
+  })
+}
