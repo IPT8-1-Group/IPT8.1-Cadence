@@ -42,7 +42,6 @@ const settingsKey = computed(
   () => `cadence.outline-settings.${authStore.user?.id ?? 'local'}.${route.params.id}`,
 )
 
-// Die vorhandene API bietet keine Einstellungen für den wöchentlichen Rhythmus.
 watch(
   settingsKey,
   (key) => {
@@ -65,9 +64,7 @@ watch(
         daysPerWeek.value = saved.daysPerWeek
         selectedWeekdays.value = weekdays.filter((day) => saved.weekdays.includes(day))
       }
-    } catch {
-      // Bei ungültigen oder nicht verfügbaren Browserdaten bleiben die Vorgaben aktiv.
-    }
+    } catch {}
   },
   { immediate: true },
 )
