@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
-import type { CourseScheduleRequest, CreateCourseRequest } from '@/types/course.ts'
+import type {
+  CourseScheduleRequest,
+  CreateCourseRequest,
+} from '@/types/course.ts'
 import { courseDateKey } from '@/utils/outlineWeek'
 import PopUpLayout from '@/components/layout/PopUpLayout.vue'
 
@@ -28,7 +31,11 @@ const form = reactive({
 
 const emit = defineEmits<{
   (e: 'close'): void
-  (e: 'create', value: CreateCourseRequest, schedule?: CourseScheduleRequest): void
+  (
+    e: 'create',
+    value: CreateCourseRequest,
+    schedule?: CourseScheduleRequest,
+  ): void
 }>()
 
 function onClose() {
@@ -69,8 +76,15 @@ function onCreate() {
   <PopUpLayout
     @close="onClose"
     @submit="onCreate"
+    :busy="busy"
     title="Klasse hinzufügen"
-    submit-text="Klasse erstellen"
+    :submit-text="
+      busy
+        ? 'Wird gespeichert …'
+        : created
+          ? 'Planung erneut speichern'
+          : 'Klasse erstellen'
+    "
   >
     <slot></slot>
     <div>
@@ -94,7 +108,9 @@ function onCreate() {
     </div>
 
     <div v-if="withSchedule" class="grid gap-4 sm:grid-cols-2">
-      <label class="grid gap-2 text-[15px] font-semibold text-[var(--primary-color)] sm:col-span-2">
+      <label
+        class="grid gap-2 text-[15px] font-semibold text-[var(--primary-color)] sm:col-span-2"
+      >
         Erster Unterrichtstag
         <input
           v-model="form.firstDate"
@@ -124,5 +140,4 @@ function onCreate() {
       ></textarea>
     </div>
   </PopUpLayout>
-
 </template>
