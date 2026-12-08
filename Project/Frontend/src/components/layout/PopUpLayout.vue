@@ -52,12 +52,14 @@ function onClose() {
       >
         <div class="flex gap-3">
           <button
+            type="button"
             @click.stop="onClose"
             class="lift-hover cursor-pointer transition duration-75 rounded-xl border border-[color:var(--border-color)] bg-[color:var(--surface-color)] hover:bg-[color:var(--hover-light-color)] h-[50px] px-5 text-[15px] font-semibold text-[color:var(--primary-color)]"
           >
             Abbrechen
           </button>
           <button
+            type="submit"
             class="lift-hover cursor-pointer inline-flex items-center gap-1 rounded-xl bg-[color:var(--primary-color)] h-[50px] px-5 text-[15px] font-semibold text-[color:var(--text-color-white)]"
           >
             <Svg>

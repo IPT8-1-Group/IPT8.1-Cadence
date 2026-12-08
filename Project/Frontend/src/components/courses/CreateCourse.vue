@@ -72,6 +72,7 @@ function onCreate() {
     title="Klasse hinzufügen"
     submit-text="Klasse erstellen"
   >
+    <slot></slot>
     <div>
       <label
         for="new-course-title"
@@ -123,4 +124,5 @@ function onCreate() {
       ></textarea>
     </div>
   </PopUpLayout>
+
 </template>
