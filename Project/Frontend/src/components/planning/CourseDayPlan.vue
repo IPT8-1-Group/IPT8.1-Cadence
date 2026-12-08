@@ -38,9 +38,16 @@ const props = defineProps<{
   outlineError?: string
 }>()
 defineSlots<{
-  header(props: { canAddEntry: boolean; locked: boolean; addEntry: () => void }): void
+  header(props: {
+    canAddEntry: boolean
+    locked: boolean
+    addEntry: () => void
+  }): void
 }>()
-const emit = defineEmits<{ lockCourse: [locked: boolean]; reloadOutlines: [] }>()
+const emit = defineEmits<{
+  lockCourse: [locked: boolean]
+  reloadOutlines: []
+}>()
 const days = ref<CourseDay[]>([])
 const activeDayId = ref<number | null>(null)
 const plan = ref<FeinplanungDayResponse | null>(null)
@@ -64,12 +71,16 @@ const selectedDayIndex = computed(() =>
 const lessons = computed(() =>
   plan.value && !props.outlineError
     ? buildOutlineLessons(
-        props.outlineGroups?.find((group) => group.dayIndex === selectedDayIndex.value)?.rows ?? [],
+        props.outlineGroups?.find(
+          (group) => group.dayIndex === selectedDayIndex.value,
+        )?.rows ?? [],
         plan.value.day.startTime,
       )
     : [],
 )
-const locked = computed(() => busy.value || editor.value !== null || showDayForm.value)
+const locked = computed(
+  () => busy.value || editor.value !== null || showDayForm.value,
+)
 watch(locked, (value) => emit('lockCourse', value), { flush: 'sync' })
 const dragGroup = `planning-course-${props.courseId}`
 
@@ -93,7 +104,9 @@ async function loadDays(preferredDayId = activeDayId.value) {
   days.value = await getCourseDaysApi(props.courseId)
   const id = displayDays.value.some((day) => day.id === preferredDayId)
     ? preferredDayId
-    : displayDays.value[preferredDayId !== null && preferredDayId < 0 ? -preferredDayId - 1 : 0]?.id
+    : displayDays.value[
+        preferredDayId !== null && preferredDayId < 0 ? -preferredDayId - 1 : 0
+      ]?.id
   await readPlan(id ?? null)
 }
 
@@ -114,13 +127,17 @@ onMounted(() => load(() => loadDays()))
 
 watch([displayDays, locked], ([available, isLocked]) => {
   if (isLocked || loadError.value) return
-  if (available.length && !available.some((day) => day.id === activeDayId.value))
+  if (
+    available.length &&
+    !available.some((day) => day.id === activeDayId.value)
+  )
     void load(() => readPlan(available[0]!.id))
 })
 
 async function ensureStoredDay(index: number) {
   const requested = displayDays.value[index]
-  if (!requested) throw new Error('Dieser Planungstag ist nicht mehr vorhanden.')
+  if (!requested)
+    throw new Error('Dieser Planungstag ist nicht mehr vorhanden.')
   const current = await getCourseDaysApi(props.courseId)
   while (current.length <= index) {
     current.push(
@@ -143,7 +160,11 @@ function selectDay(dayId: number) {
 
 // Keep the editor open on a rejected write. After a successful write, retry only
 // the read if loading the updated plan fails (especially after creating a row).
-async function save(write: () => Promise<unknown>, success: string, refresh?: () => Promise<void>) {
+async function save(
+  write: () => Promise<unknown>,
+  success: string,
+  refresh?: () => Promise<void>,
+) {
   if (busy.value) return false
   busy.value = true
   actionError.value = status.value = ''
@@ -179,7 +200,10 @@ function closeDayForm() {
 }
 
 function addDay() {
-  if (!dayDraft.value.date || dayDraft.value.endTime <= dayDraft.value.startTime) {
+  if (
+    !dayDraft.value.date ||
+    dayDraft.value.endTime <= dayDraft.value.startTime
+  ) {
     actionError.value = 'Die Endzeit muss nach der Startzeit liegen.'
     return
   }
@@ -301,7 +325,8 @@ async function saveRowField(
     input.value = previous
     return
   }
-  const changes = field === 'dur_min' ? { dur_min: duration } : { [field]: value || null }
+  const changes =
+    field === 'dur_min' ? { dur_min: duration } : { [field]: value || null }
   const saved = await save(
     () => updateFeinplanungApi(entry.id, changes),
     'Zeile gespeichert.',
@@ -317,7 +342,8 @@ function rowLessonSegments(row: FeinplanungDayResponse['entries'][number]) {
 const methods = ['Plenum', 'Einzelarbeit', 'Partnerarbeit', 'Gruppenarbeit']
 const media = ['Beamer', 'Whiteboard', 'Arbeitsblatt']
 
-const cell = 'col-span-6 min-w-0 lg:table-cell lg:border-y lg:border-[var(--border-color)] lg:p-2.5'
+const cell =
+  'col-span-6 min-w-0 lg:table-cell lg:border-y lg:border-[var(--border-color)] lg:p-2.5'
 const mobileLabel =
   'max-lg:before:mb-1 max-lg:before:block max-lg:before:text-xs max-lg:before:font-semibold max-lg:before:text-[var(--text-color-light)] max-lg:before:content-[attr(data-label)]'
 const fieldClass =
@@ -334,6 +360,7 @@ function openEditor(entry: Feinplanung | 'new') {
   editor.value = entry
 }
 function closeEditor() {
+  if (busy.value) return
   editor.value = null
   actionError.value = ''
 }
@@ -351,27 +378,56 @@ function closeEditor() {
     class="mx-4 my-6 grid min-w-0 grid-cols-1 gap-4 pb-28 sm:mx-8 sm:my-8 sm:gap-6 md:pb-14 lg:grid-cols-5"
     :aria-busy="busy"
   >
-    <p v-if="outlineError" role="alert" class="col-span-full text-sm text-[var(--error-color)]">
+    <p
+      v-if="outlineError"
+      role="alert"
+      class="col-span-full text-sm text-[var(--error-color)]"
+    >
       {{ outlineError }}
-      <button type="button" class="underline" :disabled="locked" @click="emit('reloadOutlines')">
+      <button
+        type="button"
+        class="underline"
+        :disabled="locked"
+        @click="emit('reloadOutlines')"
+      >
         Grobplanung erneut laden
       </button>
     </p>
-    <p v-if="actionError" role="alert" class="col-span-full text-sm text-[var(--error-color)]">
+    <p
+      v-if="actionError"
+      role="alert"
+      class="col-span-full text-sm text-[var(--error-color)]"
+    >
       {{ actionError }}
-      <button v-if="!locked" type="button" class="ml-2 underline" @click="load(() => loadDays())">
+      <button
+        v-if="!locked"
+        type="button"
+        class="ml-2 underline"
+        @click="load(() => loadDays())"
+      >
         Stand neu laden
       </button>
     </p>
     <p v-if="status" role="status" class="sr-only">{{ status }}</p>
-    <div v-if="loadError" role="alert" class="col-span-full text-[var(--error-color)]">
+    <div
+      v-if="loadError"
+      role="alert"
+      class="col-span-full text-[var(--error-color)]"
+    >
       {{ loadError }}
-      <button type="button" class="ml-2 underline" :disabled="busy" @click="load(() => loadDays())">
+      <button
+        type="button"
+        class="ml-2 underline"
+        :disabled="busy"
+        @click="load(() => loadDays())"
+      >
         Erneut laden
       </button>
     </div>
     <template v-else>
-      <p v-if="busy && !plan" role="status" class="col-span-full">Planung wird geladen …</p>
+      <p v-if="busy && !plan" role="status" class="col-span-full">
+        Planung wird geladen …
+      </p>
       <p v-else-if="!displayDays.length && !showDayForm" class="col-span-full">
         Für diesen Kurs sind noch keine Kurstage erfasst.
       </p>
@@ -393,15 +449,31 @@ function closeEditor() {
               :class="fieldClass"
           /></label>
           <label class="grid gap-1 text-sm"
-            >Startzeit <input v-model="dayDraft.startTime" type="time" required :class="fieldClass"
+            >Startzeit
+            <input
+              v-model="dayDraft.startTime"
+              type="time"
+              required
+              :class="fieldClass"
           /></label>
           <label class="grid gap-1 text-sm"
-            >Endzeit <input v-model="dayDraft.endTime" type="time" required :class="fieldClass"
+            >Endzeit
+            <input
+              v-model="dayDraft.endTime"
+              type="time"
+              required
+              :class="fieldClass"
           /></label>
-          <button type="submit" :class="buttonClass" class="bg-[var(--secondary-color-light)]!">
+          <button
+            type="submit"
+            :class="buttonClass"
+            class="bg-[var(--secondary-color-light)]!"
+          >
             Tag speichern
           </button>
-          <button type="button" :class="buttonClass" @click="closeDayForm">Abbrechen</button>
+          <button type="button" :class="buttonClass" @click="closeDayForm">
+            Abbrechen
+          </button>
         </fieldset>
       </form>
 
@@ -417,7 +489,10 @@ function closeEditor() {
               <span
                 class="size-[7px] animate-pulse rounded-full bg-[var(--secondary-color)]"
               ></span>
-              <span>Tag {{ selectedDayIndex + 1 }} von {{ displayDays.length }}</span>
+              <span
+                >Tag {{ selectedDayIndex + 1 }} von
+                {{ displayDays.length }}</span
+              >
             </div>
           </div>
 
@@ -434,7 +509,9 @@ function closeEditor() {
               </Svg>
               <div class="flex flex-col items-start justify-center text-sm">
                 <span class="font-bold">{{ lessons.length }}</span>
-                <span class="font-medium text-[var(--text-color-light)]">Lektionen</span>
+                <span class="font-medium text-[var(--text-color-light)]"
+                  >Lektionen</span
+                >
               </div>
             </div>
             <div class="flex items-center justify-start gap-2">
@@ -444,8 +521,12 @@ function closeEditor() {
                 <i class="fa-regular fa-clock"></i>
               </Svg>
               <div class="flex flex-col items-start justify-center text-sm">
-                <span class="font-bold">{{ plan.summary.availableDurationMin }} Min</span>
-                <span class="font-medium text-[var(--text-color-light)]">Verfügbare Zeit</span>
+                <span class="font-bold"
+                  >{{ plan.summary.availableDurationMin }} Min</span
+                >
+                <span class="font-medium text-[var(--text-color-light)]"
+                  >Verfügbare Zeit</span
+                >
               </div>
             </div>
 
@@ -459,7 +540,9 @@ function closeEditor() {
                 <span v-if="!plan.summary.isOverCapacity" class="font-bold"
                   >{{ plan.summary.totalDurationMin }} Min</span
                 >
-                <span v-if="plan.summary.isOverCapacity" class="font-bold text-[var(--error-color)]"
+                <span
+                  v-if="plan.summary.isOverCapacity"
+                  class="font-bold text-[var(--error-color)]"
                   >{{ -plan.summary.remainingMin }} Min</span
                 >
                 <span
@@ -489,11 +572,16 @@ function closeEditor() {
               class="[&_.flex-col]:whitespace-normal [&_.flex-col]:wrap-anywhere"
             />
           </div>
-          <p v-if="!lessons.length && !outlineError" class="text-sm text-[var(--text-color-light)]">
+          <p
+            v-if="!lessons.length && !outlineError"
+            class="text-sm text-[var(--text-color-light)]"
+          >
             Für diesen Tag sind in der Grobplanung noch keine Themen zugeordnet.
           </p>
           <p
-            v-if="lessons.length * lessonMinutes > plan.summary.availableDurationMin"
+            v-if="
+              lessons.length * lessonMinutes > plan.summary.availableDurationMin
+            "
             class="text-sm text-[var(--text-color-light)]"
           >
             Die {{ lessons.length }} Lektionen aus der Grobplanung umfassen
@@ -508,10 +596,14 @@ function closeEditor() {
           <div class="flex items-center justify-between gap-3">
             <h2 class="text-base font-semibold">Lernziele</h2>
             <span class="text-sm text-[var(--text-color-light)]"
-              >{{ objectives.length }} {{ objectives.length === 1 ? 'Ziel' : 'Ziele' }}</span
+              >{{ objectives.length }}
+              {{ objectives.length === 1 ? 'Ziel' : 'Ziele' }}</span
             >
           </div>
-          <p v-if="!objectives.length" class="text-sm text-[var(--text-color-light)]">
+          <p
+            v-if="!objectives.length"
+            class="text-sm text-[var(--text-color-light)]"
+          >
             Für dieses Modul sind keine Lernziele erfasst.
           </p>
           <div
@@ -520,29 +612,37 @@ function closeEditor() {
             class="flex flex-col items-start justify-center gap-3"
           >
             <LearningObjectives :count="index + 1" :text="goal" />
-            <Divider v-if="index < objectives.length - 1" color="var(--border-color)" />
+            <Divider
+              v-if="index < objectives.length - 1"
+              color="var(--border-color)"
+            />
           </div>
         </section>
 
         <section
           class="col-span-full flex h-full w-full min-w-0 flex-col gap-5 rounded-xl border border-[var(--border-color)] bg-[var(--surface-color)] shadow-lg"
         >
-          <div class="flex flex-wrap items-center justify-between gap-3 px-5 pt-5">
+          <div
+            class="flex flex-wrap items-center justify-between gap-3 px-5 pt-5"
+          >
             <h2 class="text-base font-semibold">Unterrichtsablauf</h2>
             <div
               v-if="plan.entries.length"
               class="flex items-center gap-1 text-xs text-[var(--text-color-light)]"
             >
               <Svg><i class="fa-solid fa-circle-info"></i></Svg>
-              <p>Am Griff ziehen zum Sortieren oder auf einen anderen Tag ablegen.</p>
+              <p>
+                Am Griff ziehen zum Sortieren oder auf einen anderen Tag
+                ablegen.
+              </p>
             </div>
           </div>
 
           <PlanningEntryForm
             v-if="editor"
             :key="editor === 'new' ? 'new' : editor.id"
-            class="mx-5"
             :entry="editor === 'new' ? null : editor"
+            :error="actionError"
             :day-id="plan.day.id"
             :busy="busy"
             @save="saveEntry"
@@ -596,7 +696,12 @@ function closeEditor() {
                         @keydown.up.prevent="step(index, -1)"
                         @keydown.down.prevent="step(index, 1)"
                       >
-                        <Svg><i class="fa-solid fa-grip-vertical" aria-hidden="true"></i></Svg>
+                        <Svg
+                          ><i
+                            class="fa-solid fa-grip-vertical"
+                            aria-hidden="true"
+                          ></i
+                        ></Svg>
                       </button>
                     </td>
                     <td
@@ -628,9 +733,10 @@ function closeEditor() {
                             ><span class="block font-semibold wrap-anywhere">{{
                               segment.title
                             }}</span
-                            ><span class="block text-[var(--text-color-light)]">{{
-                              segment.range
-                            }}</span></span
+                            ><span
+                              class="block text-[var(--text-color-light)]"
+                              >{{ segment.range }}</span
+                            ></span
                           >
                         </span>
                         <span
@@ -660,7 +766,9 @@ function closeEditor() {
                           class="w-12 text-right outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                           @change="saveRowField(row, 'dur_min', $event)"
                         />
-                        <span class="ml-2 text-[var(--text-color-light)]">Min</span>
+                        <span class="ml-2 text-[var(--text-color-light)]"
+                          >Min</span
+                        >
                       </div>
                     </td>
                     <td :class="[cell, mobileLabel]" data-label="Inhalt">
@@ -680,16 +788,29 @@ function closeEditor() {
                         <option value="">Aktionen …</option>
                         <option value="edit">Bearbeiten</option>
                         <option value="delete">Löschen</option>
-                        <optgroup v-if="displayDays.length > 1" label="Verschieben nach">
-                          <template v-for="(day, dayIndex) in displayDays" :key="day.id">
-                            <option v-if="day.id !== activeDayId" :value="day.id">
+                        <optgroup
+                          v-if="displayDays.length > 1"
+                          label="Verschieben nach"
+                        >
+                          <template
+                            v-for="(day, dayIndex) in displayDays"
+                            :key="day.id"
+                          >
+                            <option
+                              v-if="day.id !== activeDayId"
+                              :value="day.id"
+                            >
                               {{ dayIndex + 1 }}. Tag
                             </option>
                           </template>
                         </optgroup>
                       </select>
                     </td>
-                    <td :class="[cell, mobileLabel]" class="max-lg:col-span-3" data-label="Methode">
+                    <td
+                      :class="[cell, mobileLabel]"
+                      class="max-lg:col-span-3"
+                      data-label="Methode"
+                    >
                       <select
                         :value="row.method ?? ''"
                         :disabled="locked"
@@ -698,13 +819,21 @@ function closeEditor() {
                         @change="saveRowField(row, 'method', $event)"
                       >
                         <option value="">–</option>
-                        <option v-if="row.method && !methods.includes(row.method)">
+                        <option
+                          v-if="row.method && !methods.includes(row.method)"
+                        >
                           {{ row.method }}
                         </option>
-                        <option v-for="method in methods" :key="method">{{ method }}</option>
+                        <option v-for="method in methods" :key="method">
+                          {{ method }}
+                        </option>
                       </select>
                     </td>
-                    <td :class="[cell, mobileLabel]" class="max-lg:col-span-3" data-label="Mittel">
+                    <td
+                      :class="[cell, mobileLabel]"
+                      class="max-lg:col-span-3"
+                      data-label="Mittel"
+                    >
                       <select
                         :value="row.medium ?? ''"
                         :disabled="locked"
@@ -713,10 +842,14 @@ function closeEditor() {
                         @change="saveRowField(row, 'medium', $event)"
                       >
                         <option value="">–</option>
-                        <option v-if="row.medium && !media.includes(row.medium)">
+                        <option
+                          v-if="row.medium && !media.includes(row.medium)"
+                        >
                           {{ row.medium }}
                         </option>
-                        <option v-for="medium in media" :key="medium">{{ medium }}</option>
+                        <option v-for="medium in media" :key="medium">
+                          {{ medium }}
+                        </option>
                       </select>
                     </td>
                     <td :class="[cell, mobileLabel]" data-label="Kommentar">
@@ -749,7 +882,9 @@ function closeEditor() {
       aria-label="Kurstage"
       class="mx-auto w-full max-w-[1400px] border-t border-[var(--border-color)]"
     >
-      <div class="mx-4 -space-x-px flex items-center justify-start overflow-x-auto sm:mx-8">
+      <div
+        class="mx-4 -space-x-px flex items-center justify-start overflow-x-auto sm:mx-8"
+      >
         <Draggable
           v-for="(day, index) in displayDays"
           :key="day.id"
