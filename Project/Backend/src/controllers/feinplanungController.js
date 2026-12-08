@@ -63,6 +63,7 @@ function readFields(body) {
 
 function sendPlan(res, result, status = 200) {
   if (!result) return sendError(res, 404, 'LESSON_NOT_FOUND', 'Der Eintrag wurde nicht gefunden.');
+  if (result.error === 'OUTLINE_MODULE_MISMATCH') return sendError(res, 400, 'OUTLINE_MODULE_MISMATCH', 'Thema und Kurstag müssen zum selben Modul gehören.');
   if (result.error === 'DAY_NOT_FOUND') return sendError(res, 404, 'COURSE_DAY_NOT_FOUND', 'Der Kurstag wurde nicht gefunden.');
   if (result.error === 'PLAN_CHANGED') return sendError(res, 409, 'PLAN_CHANGED', 'Die Planung hat sich geändert. Bitte laden Sie den aktuellen Stand.');
   return res.status(status).json(result);

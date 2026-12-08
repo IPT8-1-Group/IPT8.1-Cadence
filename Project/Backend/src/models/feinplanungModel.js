@@ -100,9 +100,20 @@ async function appendPosition(db, dayId) {
   return (rows[0]?.position ?? 0) + 1;
 }
 
+async function outlineBelongsToDay(db, outlineId, dayId) {
+  if (outlineId == null) return true;
+  const [rows] = await db.query(
+    `SELECT topic.id FROM OutlinePlanning topic
+     INNER JOIN Course c ON c.fk_module_id = topic.fk_module
+     INNER JOIN Course_day day ON day.fk_course_id = c.id
+     WHERE topic.id = ? AND day.id = ? FOR UPDATE`, [outlineId, dayId]);
+  return rows.length > 0;
+}
+
 async function createFeinplanung(fields) {
   return transaction(async db => {
     if (!await lockDays(db, [fields.fk_course_day])) return { error: 'DAY_NOT_FOUND' };
+    if (!await outlineBelongsToDay(db, fields.fk_outline_planning, fields.fk_course_day)) return { error: 'OUTLINE_MODULE_MISMATCH' };
     fields.position = await appendPosition(db, fields.fk_course_day);
     const [result] = await db.query('INSERT INTO DetailedPlanning SET ?', [fields]);
     return getFeinplanungById(result.insertId, db);
@@ -111,6 +122,11 @@ async function createFeinplanung(fields) {
 
 async function updateFeinplanung(id, fields) {
   return transaction(async db => {
+    const original = await getFeinplanungById(id, db);
+    if (!original) return null;
+    if (!await outlineBelongsToDay(db,
+      fields.fk_outline_planning === undefined ? original.fk_outline_planning : fields.fk_outline_planning,
+      fields.fk_course_day ?? original.fk_course_day)) return { error: 'OUTLINE_MODULE_MISMATCH' };
     if (fields.fk_course_day !== undefined) {
       const current = await getFeinplanungById(id, db);
       if (!current) return null;
