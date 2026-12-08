@@ -1,9 +1,18 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
+import PopUpLayout from '@/components/layout/PopUpLayout.vue'
 import type { CreateFeinplanungRequest, Feinplanung } from '@/types/feinplanung'
 
-const props = defineProps<{ entry: Feinplanung | null; dayId: number; busy: boolean }>()
-const emit = defineEmits<{ save: [data: CreateFeinplanungRequest]; cancel: [] }>()
+const props = defineProps<{
+  entry: Feinplanung | null
+  dayId: number
+  busy: boolean
+  error?: string
+}>()
+const emit = defineEmits<{
+  save: [data: CreateFeinplanungRequest]
+  cancel: []
+}>()
 const topicInput = ref<HTMLInputElement | null>(null)
 onMounted(() => topicInput.value?.focus())
 const draft = reactive({
@@ -18,11 +27,15 @@ const draft = reactive({
 const labelClass = 'grid content-start gap-1 text-sm'
 const fieldClass =
   'w-full rounded-lg border border-[var(--border-color)] bg-[var(--surface-color)] px-3 py-2 focus-visible:outline focus-visible:outline-[var(--secondary-color)]'
-const buttonClass =
-  'cursor-pointer rounded-lg border border-[var(--border-color)] bg-[var(--surface-color)] px-3 py-2 text-sm disabled:opacity-50'
 
 function submit() {
-  if (!draft.topic.trim() || !Number.isInteger(draft.dur_min) || draft.dur_min < 1) return
+  if (
+    props.busy ||
+    !draft.topic.trim() ||
+    !Number.isInteger(draft.dur_min) ||
+    draft.dur_min < 1
+  )
+    return
   emit('save', {
     fk_course_day: props.dayId,
     topic: draft.topic.trim(),
@@ -36,12 +49,17 @@ function submit() {
 </script>
 
 <template>
-  <form
-    class="rounded-xl border border-[var(--border-color)] bg-[var(--background-color)] p-4"
-    @submit.prevent="submit"
+  <PopUpLayout
+    :title="entry ? 'Zeile bearbeiten' : 'Zeile hinzufügen'"
+    :submit-text="busy ? 'Wird gespeichert …' : 'Speichern'"
+    :busy="busy"
+    @submit="submit"
+    @close="emit('cancel')"
   >
-    <fieldset :disabled="busy" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      <legend class="mb-3 font-semibold">{{ entry ? 'Zeile bearbeiten' : 'Neue Zeile' }}</legend>
+    <p v-if="error" role="alert" class="text-sm text-[var(--error-color)]">
+      {{ error }}
+    </p>
+    <fieldset :disabled="busy" class="grid gap-3 sm:grid-cols-2">
       <label :class="labelClass"
         >Inhalt
         <input
@@ -65,7 +83,11 @@ function submit() {
       /></label>
       <label :class="labelClass"
         >Methode
-        <input :class="fieldClass" v-model="draft.method" maxlength="100" list="planning-methods"
+        <input
+          :class="fieldClass"
+          v-model="draft.method"
+          maxlength="100"
+          list="planning-methods"
       /></label>
       <datalist id="planning-methods">
         <option>Plenum</option>
@@ -75,7 +97,11 @@ function submit() {
       </datalist>
       <label :class="labelClass"
         >Mittel
-        <input :class="fieldClass" v-model="draft.medium" maxlength="100" list="planning-media"
+        <input
+          :class="fieldClass"
+          v-model="draft.medium"
+          maxlength="100"
+          list="planning-media"
       /></label>
       <datalist id="planning-media">
         <option>Beamer</option>
@@ -83,21 +109,23 @@ function submit() {
         <option>Arbeitsblatt</option>
       </datalist>
       <label :class="labelClass"
-        >Beschreibung <textarea :class="fieldClass" v-model="draft.desc" maxlength="255" rows="2" />
+        >Beschreibung
+        <textarea
+          :class="fieldClass"
+          v-model="draft.desc"
+          maxlength="255"
+          rows="2"
+        />
       </label>
       <label :class="labelClass"
-        >Kommentar <textarea :class="fieldClass" v-model="draft.comment" maxlength="255" rows="2" />
+        >Kommentar
+        <textarea
+          :class="fieldClass"
+          v-model="draft.comment"
+          maxlength="255"
+          rows="2"
+        />
       </label>
-      <div class="flex gap-3 sm:col-span-full">
-        <button
-          type="submit"
-          :class="buttonClass"
-          class="bg-[var(--secondary-color-light)]! font-bold"
-        >
-          Speichern
-        </button>
-        <button type="button" :class="buttonClass" @click="emit('cancel')">Abbrechen</button>
-      </div>
     </fieldset>
-  </form>
+  </PopUpLayout>
 </template>
