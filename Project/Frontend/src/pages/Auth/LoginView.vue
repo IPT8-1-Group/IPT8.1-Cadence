@@ -4,6 +4,7 @@ import Logo from '@/components/ui/Logo.vue'
 import Svg from '@/components/ui/Svg.vue'
 import { useAuthStore } from '@/stores/authStore.ts'
 import { useRouter } from 'vue-router'
+import BgAuth from '@/components/ui/BgAuth.vue'
 
 const showPassword = ref(false)
 const error = ref<string | null>(null)
@@ -35,11 +36,7 @@ async function sendLogin() {
   </header>
 
   <section class="flex min-h-screen items-center justify-center px-6 py-12">
-    <img
-      src="../../assets/images/bg-auth.svg"
-      alt="background image login page"
-      class="fixed inset-x-0 bottom-0 -z-1"
-    />
+    <BgAuth></BgAuth>
 
     <div class="w-full max-w-md">
       <form
