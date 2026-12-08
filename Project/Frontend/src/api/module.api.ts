@@ -5,7 +5,7 @@ import type {
   ModuleListQuery,
   ModuleListResponse,
   ModuleResponse,
-  PatchModuleRequest
+  PatchModuleRequest,
 } from '@/types/module.ts'
 
 export async function getModulesApi(query: ModuleListQuery = {}): Promise<ModuleListResponse> {
@@ -21,40 +21,45 @@ export async function getModulesApi(query: ModuleListQuery = {}): Promise<Module
   const path = search ? `/modules?${search}` : '/modules'
 
   return apiFetch<ModuleListResponse>(path, {
-    method: 'GET'
+    method: 'GET',
   })
 }
 
 export async function getModuleByIdApi(moduleId: number): Promise<ModuleResponse<ModuleDetail>> {
   return apiFetch<ModuleResponse<ModuleDetail>>(`/modules/${moduleId}`, {
-    method: 'GET'
+    method: 'GET',
   })
 }
 
 export async function createModuleApi(module: CreateModuleRequest): Promise<ModuleResponse> {
   return apiFetch<ModuleResponse>('/modules', {
     method: 'POST',
-    body: JSON.stringify(module)
+    body: JSON.stringify(module),
   })
 }
 
-export async function patchModuleApi(moduleId: number, module: PatchModuleRequest): Promise<ModuleResponse> {
+export async function patchModuleApi(
+  moduleId: number,
+  module: PatchModuleRequest,
+): Promise<ModuleResponse> {
   return apiFetch<ModuleResponse>(`/modules/${moduleId}`, {
     method: 'PATCH',
-    body: JSON.stringify(module)
+    body: JSON.stringify(module),
   })
 }
 
 export async function deleteModuleApi(moduleId: number): Promise<void> {
   return apiFetch<void>(`/modules/${moduleId}`, {
-    method: 'DELETE'
+    method: 'DELETE',
   })
 }
 
-/** Das aktuelle Backend antwortet nach erfolgreicher Validierung mit HTTP 501. */
-export async function replaceLearningObjectivesApi(moduleId: number, learningObjectives: string[]): Promise<never> {
+export async function replaceLearningObjectivesApi(
+  moduleId: number,
+  learningObjectives: string[],
+): Promise<never> {
   return apiFetch<never>(`/modules/${moduleId}/learning-objectives`, {
     method: 'PUT',
-    body: JSON.stringify({ learningObjectives })
+    body: JSON.stringify({ learningObjectives }),
   })
 }

@@ -464,7 +464,8 @@ function removeLearningObjective(index: number) {
               :disabled="!learningObjEditIsOn"
               :readonly="!learningObjEditIsOn"
               alt="lernziel"
-              class="w-full min-w-0 max-w-[500px] disabled:border-transparent disabled:px-0 sm:disabled:border-[var(--primary-color)] sm:disabled:px-2 focus-visible:outline-1 outline-[var(--primary-color)] border border-[var(--primary-color)] rounded-lg px-2 py-1"
+              :class="learningObjEditIsOn ? 'border' : ''"
+              class="w-full min-w-0 max-w-[500px] disabled:border-transparent disabled:px-0 sm:disabled:border-[var(--primary-color)] sm:disabled:px-2 focus-visible:outline-1 outline-[var(--primary-color)] border-[var(--primary-color)] rounded-lg px-2 py-1"
             />
             <Svg
               v-if="learningObjEditIsOn"

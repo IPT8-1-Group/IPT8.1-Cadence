@@ -448,15 +448,32 @@ function closeEditor() {
                 <span class="font-medium text-[var(--text-color-light)]">Verfügbare Zeit</span>
               </div>
             </div>
-            <p v-if="plan.entries.length" class="text-sm text-[var(--text-color-light)]">
-              {{ plan.summary.totalDurationMin }} Min. geplant
-              <span
-                v-if="plan.summary.isOverCapacity"
-                class="font-semibold text-[var(--error-color)]"
+
+            <div class="flex items-center justify-start gap-2">
+              <Svg
+                class="size-10 rounded-xl bg-[var(--background-color)] text-sm text-[var(--text-color-light)]"
               >
-                · {{ -plan.summary.remainingMin }} Min. überplant
-              </span>
-            </p>
+                <i class="fa-regular fa-hourglass"></i>
+              </Svg>
+              <div class="flex flex-col items-start justify-center text-sm">
+                <span v-if="!plan.summary.isOverCapacity" class="font-bold"
+                  >{{ plan.summary.totalDurationMin }} Min</span
+                >
+                <span v-if="plan.summary.isOverCapacity" class="font-bold text-[var(--error-color)]"
+                  >{{ -plan.summary.remainingMin }} Min</span
+                >
+                <span
+                  v-if="!plan.summary.isOverCapacity"
+                  class="font-medium text-[var(--text-color-light)]"
+                  >Min. geplant</span
+                >
+                <span
+                  v-if="plan.summary.isOverCapacity"
+                  class="font-medium text-[var(--text-color-light)]"
+                  >Min. überplant</span
+                >
+              </div>
+            </div>
           </div>
 
           <Divider color="var(--border-color)" />
