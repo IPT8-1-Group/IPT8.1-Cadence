@@ -1,7 +1,12 @@
 <script lang="ts" setup>
   import Logo from '@/components/ui/Logo.vue'
 
-  const names = [ 'Sanjivan Selvarasa', 'Egor Biriukov', 'Gian Gaudenz', 'Zoe Bachman' ]
+  const names = [
+    { name: 'Sanjivan Selvarasa' },
+    { name: 'Egor Biriukov' },
+    { name: 'Gian Gaudenz', url: 'https://gian.ink' },
+    { name: 'Zoe Bachman' },
+  ]
   const licenceUrl = 'https://disclaimer.bbzwinf.ch/'
 </script>
 
@@ -28,7 +33,18 @@
       </a>
 
       <ul class="names flex flex-wrap justify-center lg:justify-end gap-x-4 gap-y-1 lg:gap-x-3 text-sm text-[var(--text-color)]">
-        <li v-for="(name, index) in names" :key="index">{{ name }}</li>
+        <li v-for="(entry, index) in names" :key="index">
+          <a
+            v-if="entry.url"
+            :href="entry.url"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="hover:text-[var(--secondary-color)] underline-offset-4 hover:underline transition duration-200"
+          >
+            {{ entry.name }}
+          </a>
+          <template v-else>{{ entry.name }}</template>
+        </li>
       </ul>
     </div>
   </footer>
