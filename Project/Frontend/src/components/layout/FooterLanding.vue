@@ -22,7 +22,7 @@
         rel="noopener noreferrer"
         class="justify-self-center flex items-center gap-2 text-sm font-semibold text-[var(--text-color-light)] hover:text-[var(--secondary-color)] underline-offset-4 hover:underline transition duration-200"
       >
-        Licence
+        Lizenz
         <i class="fa-solid fa-arrow-up-right-from-square text-xs" aria-hidden="true"></i>
         <span class="sr-only">(öffnet in neuem Tab)</span>
       </a>
