@@ -36,13 +36,16 @@ describe('App & Router', () => {
     expect(mount(App, { global: { plugins: [r] } }).text()).toContain('Cadence')
   })
 
-  it('leitet ohne Login auf /login weiter', async () => {
+  it('[AUTH-04] schuetzt Routen ohne Anmeldung und zeigt 404 fuer unbekannte Pfade', async () => {
     await router.push('/dashboard')
     await router.isReady()
     expect(router.currentRoute.value.name).toBe('Login')
+
+    await router.push('/gibt-es-nicht')
+    expect(router.currentRoute.value.name).toBe('NotFound')
   })
 
-  it('trennt normale Benutzer und Admins bei Admin-Routen', async () => {
+  it('[AUTH-05] trennt normale Benutzer und Admins bei Admin-Routen', async () => {
     const auth = useAuthStore()
     auth.token = 'tok'
     auth.user = makeUser('user')
