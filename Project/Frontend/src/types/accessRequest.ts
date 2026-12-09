@@ -14,6 +14,7 @@ export type AccessRequest = Omit<SubmitAccessRequest, 'additionalInformation'> &
   funktion: string
   additionalInformation: string | null
   status: 'pending' | 'approved' | 'rejected'
+  linkExpired?: boolean
   createdAt: string
 }
 
