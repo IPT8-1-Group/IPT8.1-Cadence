@@ -19,6 +19,7 @@ html{
 @media (min-width: 1536px) {
   html {
     font-size: 18px;
+    --spacing: 0.3rem;
   }
 }
 
@@ -39,6 +40,13 @@ body {
 
 ::-webkit-scrollbar {
   width: 5px;
+}
+
+@media (max-width: 767px) {
+  ::-webkit-scrollbar:horizontal {
+    height: 3px;
+    length:20px ;
+  }
 }
 
 ::-webkit-scrollbar-track {
