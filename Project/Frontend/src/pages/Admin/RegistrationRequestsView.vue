@@ -73,6 +73,15 @@ const statusMap: Record<string, { label: string; class: string }> = {
     label: 'Abgelehnt',
     class: 'bg-[var(--error-color-light)] text-[var(--error-color)]',
   },
+  expired: {
+    label: 'Link abgelaufen',
+    class: 'bg-amber-500/15 text-amber-600',
+  },
+}
+
+function getStatusBadge(req: { status: string; linkExpired?: boolean }) {
+  if (req.status === 'pending' && req.linkExpired) return statusMap.expired
+  return statusMap[req.status]
 }
 
 async function handleApprove() {
@@ -213,6 +222,12 @@ async function handleReject() {
             </div>
 
             <div class="flex items-center gap-3 shrink-0">
+              <span
+                v-if="req.status === 'pending' && req.linkExpired"
+                class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-600"
+              >
+                Link abgelaufen
+              </span>
               <span class="text-xs sm:text-sm font-medium text-[var(--text-color)]">
                 {{ formatDate(req.createdAt) }}
               </span>
@@ -240,10 +255,10 @@ async function handleReject() {
                 {{ selected.firstName }} {{ selected.lastName }}
               </h2>
               <span
-                :class="statusMap[selected.status]?.class"
+                :class="getStatusBadge(selected)?.class"
                 class="px-3 py-1 rounded-full text-xs font-semibold shrink-0"
               >
-                {{ statusMap[selected.status]?.label }}
+                {{ getStatusBadge(selected)?.label }}
               </span>
             </div>
 
@@ -319,6 +334,13 @@ async function handleReject() {
               </div>
             </div>
 
+            <p
+              v-if="selected.status === 'pending' && selected.linkExpired"
+              class="mt-6 text-xs font-medium text-amber-600 bg-amber-500/10 rounded-xl px-4 py-2.5"
+            >
+              Genehmigt – Passwort-Link ist nach 24h abgelaufen.
+            </p>
+
             <div
               v-if="selected.status === 'pending'"
               class="flex items-center gap-4 mt-8 pt-6 border-t border-[var(--border-color)]/60"
@@ -337,7 +359,7 @@ async function handleReject() {
                 :disabled="submitting"
                 class="flex-1 py-2.5 px-4 rounded-xl bg-[var(--primary-color)] text-[var(--text-color-white)] text-sm font-medium hover:opacity-90 disabled:opacity-50 transition duration-200 cursor-pointer text-center shadow-sm"
               >
-                Genehmigen
+                {{ selected.linkExpired ? 'Erneut genehmigen' : 'Genehmigen' }}
               </button>
             </div>
 
