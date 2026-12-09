@@ -4,6 +4,8 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "node src/server.js",
+    "test": "node --test tests/*.test.js",
+    "test:unit": "node --test tests/unit.test.js",
     "setup-admin": "node src/scripts/setupAdmin.js"
   },
   "dependencies": {
