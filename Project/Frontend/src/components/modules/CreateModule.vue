@@ -4,21 +4,27 @@ import Svg from '@/components/ui/Svg.vue'
 import type { CreateModuleRequest, CreateModuleRequestALearningObj } from '@/types/module.ts'
 import PopUpLayout from '@/components/layout/PopUpLayout.vue'
 
-const form = reactive({
-  code: '',
-  title: '',
-  description: '',
-  learningObjectives: [''],
-})
-
 function addLernziel() {
   return form.learningObjectives.push('')
 }
+
+const props = defineProps<{
+  initialValues?: CreateModuleRequestALearningObj
+}>()
 
 const emit = defineEmits<{
   (e: 'close'): void
   (e: 'create', value: CreateModuleRequestALearningObj): void
 }>()
+
+const form = reactive({
+  code: props.initialValues?.code ?? '',
+  title: props.initialValues?.title ?? '',
+  description: props.initialValues?.description ?? '',
+  learningObjectives: props.initialValues?.learningObjectives.length
+    ? [...props.initialValues.learningObjectives]
+    : [''],
+})
 
 function onClose() {
   emit('close')
