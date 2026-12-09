@@ -1,5 +1,5 @@
 const jwt = require('jsonwebtoken');
-const pool = require('../confing/database');
+const pool = require('../config/database');
 const authService = require('../services/authService');
 const sendError = require('../utils/apiError');
 

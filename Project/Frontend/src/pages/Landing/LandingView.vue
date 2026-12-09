@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { onBeforeUnmount, onMounted } from 'vue'
 import LandingNavbar from '@/components/layout/LandingNavbar.vue'
+import LandingFooter from '@/components/layout/FooterLanding.vue'
 
 let observer: IntersectionObserver | null = null
 
@@ -470,6 +471,8 @@ onBeforeUnmount(() => window.clearInterval(demoTimer))
         </div>
       </section>
     </main>
+
+    <LandingFooter/>
   </div>
 </template>
 

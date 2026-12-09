@@ -1,4 +1,4 @@
-const pool = require('../confing/database');
+const pool = require('../config/database');
 
 async function getAllCourses() {
   const [rows] = await pool.query('SELECT id, title, `desc`, fk_module_id FROM Course');

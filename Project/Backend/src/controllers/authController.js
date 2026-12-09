@@ -121,7 +121,7 @@ async function verify(req, res) {
   const { email, private_key } = req.body || {};
   const token = await authService.verifyToken(email, private_key);
   if (!token) {
-    return sendError(res, 401, 'TOKEN_INVALID', 'Die Sitzung ist ungültig oder abgelaufen. bitte melden Sie sich erneut an.');
+    return sendError(res, 401, 'TOKEN_INVALID', 'Die Sitzung ist ungültig oder abgelaufen. Bitte melden Sie sich erneut an.');
   }
   res.json({ message: 'Valid' });
 }

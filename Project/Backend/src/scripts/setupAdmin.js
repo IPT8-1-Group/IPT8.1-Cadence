@@ -1,5 +1,5 @@
 const crypto = require('crypto');
-const pool = require('../confing/database');
+const pool = require('../config/database');
 
 async function setupAdmin() {
   try {
