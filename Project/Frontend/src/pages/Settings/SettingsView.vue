@@ -6,6 +6,7 @@ import SectionComp from '@/components/ui/SectionComp.vue'
 import Svg from '@/components/ui/Svg.vue'
 import { applyThemePreference, getThemePreference, type ThemePreference } from '@/utils/theme.ts'
 import { useAuthStore } from '@/stores/authStore.ts'
+import SubmitButton from '@/components/ui/SubmitButton.vue'
 
 const showCurrentPassword = ref(false)
 const showNewPassword = ref(false)
@@ -385,6 +386,7 @@ function selectTheme(theme: ThemePreference) {
                     id="current-password"
                     :type="showCurrentPassword ? 'text' : 'password'"
                     v-model="currentPassword"
+                    placeholder="•••••••••"
                     autocomplete="current-password"
                     class="h-full min-w-0 flex-1 bg-transparent text-sm text-[var(--text-color)] outline-none"
                   />
@@ -418,6 +420,7 @@ function selectTheme(theme: ThemePreference) {
                   <input
                     id="new-password"
                     :type="showNewPassword ? 'text' : 'password'"
+                    placeholder="•••••••••"
                     v-model="newPassword"
                     autocomplete="new-password"
                     class="h-full min-w-0 flex-1 bg-transparent text-sm text-[var(--text-color)] outline-none"
@@ -458,6 +461,7 @@ function selectTheme(theme: ThemePreference) {
                   <input
                     id="confirm-password"
                     :type="showConfirmPassword ? 'text' : 'password'"
+                    placeholder="•••••••••"
                     v-model="confirmPassword"
                     autocomplete="new-password"
                     class="h-full min-w-0 flex-1 bg-transparent text-sm text-[var(--text-color)] outline-none"
@@ -494,14 +498,11 @@ function selectTheme(theme: ThemePreference) {
             >
               {{ passwordMessage.text }}
             </p>
-            <button
-              type="button"
+            <SubmitButton
+              :title="authStore.loading ? 'Wird geändert...' : 'Passwort ändern'"
               :disabled="authStore.loading"
               @click="changePassword"
-              class="cursor-pointer rounded-xl bg-[var(--primary-color)] px-5 py-2.5 text-sm font-semibold text-[var(--text-color-white)] transition duration-200 lift-hover disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {{ authStore.loading ? 'Wird geändert...' : 'Passwort ändern' }}
-            </button>
+            ></SubmitButton>
           </footer>
         </section>
 

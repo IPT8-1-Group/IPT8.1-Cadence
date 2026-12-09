@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import AuthNavbar from '@/components/layout/AuthNavbar.vue'
 import SectionComp from '@/components/ui/SectionComp.vue'
 import { useAdminStore } from '@/stores/adminStore.ts'
+import SubmitButton from '@/components/ui/SubmitButton.vue'
 
 const adminStore = useAdminStore()
 
@@ -349,18 +350,17 @@ async function handleReject() {
                 type="button"
                 @click="handleReject"
                 :disabled="submitting"
-                class="flex-1 py-2.5 px-4 rounded-xl border border-[var(--error-color)] bg-[var(--surface-color)] text-[var(--error-color)] text-sm font-medium hover:bg-[var(--error-color-light)] disabled:opacity-50 transition duration-200 cursor-pointer text-center"
+                class="lift-hover flex-1 py-2.5 px-4 rounded-xl border border-[var(--error-color)] bg-[var(--surface-color)] text-[var(--error-color)] text-sm font-medium hover:bg-[var(--error-color-light)] disabled:opacity-50 transition duration-200 cursor-pointer text-center"
               >
                 Ablehnen
               </button>
-              <button
-                type="button"
+
+              <SubmitButton
+                class="flex-1"
+                :title="selected.linkExpired ? 'Erneut genehmigen' : 'Genehmigen' "
                 @click="handleApprove"
                 :disabled="submitting"
-                class="flex-1 py-2.5 px-4 rounded-xl bg-[var(--primary-color)] text-[var(--text-color-white)] text-sm font-medium hover:opacity-90 disabled:opacity-50 transition duration-200 cursor-pointer text-center shadow-sm"
-              >
-                {{ selected.linkExpired ? 'Erneut genehmigen' : 'Genehmigen' }}
-              </button>
+              ></SubmitButton>
             </div>
 
             <div
