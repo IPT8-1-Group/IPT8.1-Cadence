@@ -5,6 +5,7 @@ import SectionComp from '@/components/ui/SectionComp.vue'
 import { useAdminStore } from '@/stores/adminStore.ts'
 import { useAuthStore } from '@/stores/authStore.ts'
 import type { User, UserRole } from '@/types/auth.ts'
+import SubmitButton from '@/components/ui/SubmitButton.vue'
 
 const adminStore = useAdminStore()
 const authStore = useAuthStore()
@@ -204,14 +205,9 @@ async function submitCreate() {
             />
           </label>
 
-          <button
-            type="button"
-            @click="openCreateModal"
-            class="flex h-11 items-center justify-center gap-2 rounded-xl bg-[var(--primary-color)] px-4 text-sm font-medium text-[var(--text-color-white)] hover:opacity-90 transition duration-200 cursor-pointer shrink-0 shadow-sm"
-          >
+          <SubmitButton title="Benutzer erstellen" @click="openCreateModal">
             <i class="fa-solid fa-plus text-xs"></i>
-            <span>Benutzer erstellen</span>
-          </button>
+          </SubmitButton>
         </div>
       </header>
 
@@ -278,12 +274,15 @@ async function submitCreate() {
             v-for="user in filteredUsers"
             :key="user.id"
             @click="selectedId = user.id"
-            :class="
+            :class="[
               selectedId === user.id
                 ? 'border-[var(--primary-color)] bg-[var(--hover-light-color)] shadow-sm'
-                : 'border-[var(--border-color)] bg-[var(--surface-color)] hover:bg-[var(--hover-light-color)]'
-            "
-            class="flex items-center justify-between p-4 rounded-2xl border transition duration-150 cursor-pointer gap-4"
+                : 'border-[var(--border-color)] bg-[var(--surface-color)] hover:bg-[var(--hover-light-color)]',
+              authStore.user?.id === user.id
+                ? 'cursor-not-allowed! bg-[var(--primary-color)]! border-[var(--primary-color)]! hover:bg-[var(--primary-color)]! text-[var(--text-color-white)]!'
+                : '',
+            ]"
+            class="lift-hover flex items-center justify-between p-4 rounded-2xl border transition duration-150 cursor-pointer gap-4"
           >
             <div class="flex items-center gap-3.5 min-w-0">
               <div
@@ -293,7 +292,14 @@ async function submitCreate() {
               </div>
               <div class="min-w-0">
                 <div class="flex items-center gap-2">
-                  <h3 class="font-bold text-base text-[var(--primary-color)] truncate">
+                  <h3
+                    class="font-bold text-base truncate"
+                    :class="
+                      authStore.user?.id === user.id
+                        ? 'text-[var(--text-color-white)]'
+                        : 'text-[var(--primary-color)]'
+                    "
+                  >
                     {{ getFullName(user) }}
                   </h3>
                   <span
@@ -303,7 +309,14 @@ async function submitCreate() {
                     Deaktiviert
                   </span>
                 </div>
-                <p class="text-xs sm:text-sm text-[var(--text-color-light)] truncate mt-0.5">
+                <p
+                  class="text-xs sm:text-sm text-[var(--text-color-light)] truncate mt-0.5"
+                  :class="
+                    authStore.user?.id === user.id
+                      ? 'text-[var(--text-color-white)]'
+                      : 'text-[var(--text-color-light)]'
+                  "
+                >
                   {{ user.institution || '-' }}
                 </p>
               </div>
@@ -312,10 +325,24 @@ async function submitCreate() {
             <div
               class="flex items-center gap-3 shrink-0 border-l border-[var(--border-color)] pl-4"
             >
-              <span class="text-xs sm:text-sm font-medium text-[var(--text-color)]">
+              <span
+                class="text-xs sm:text-sm font-medium text-[var(--text-color)]"
+                :class="
+                  authStore.user?.id === user.id
+                    ? 'text-[var(--text-color-white)]'
+                    : 'text-[var(--text-color)]'
+                "
+              >
                 {{ roleLabel(user.role) }}
               </span>
-              <i class="fa-solid fa-chevron-right text-xs text-[var(--text-color-light)]"></i>
+              <i
+                class="fa-solid fa-chevron-right text-xs text-[var(--text-color-light)]"
+                :class="
+                  authStore.user?.id === user.id
+                    ? 'text-[var(--text-color-white)]'
+                    : 'text-[var(--text-color-light)]'
+                "
+              ></i>
             </div>
           </div>
 
@@ -379,19 +406,19 @@ async function submitCreate() {
                 </span>
               </div>
 
-              <div class="flex items-center gap-3">
-                <i
-                  class="fa-solid fa-user-group text-[var(--text-color-light)] text-base w-5 text-center shrink-0"
-                ></i>
-                <span
-                  class="text-xs sm:text-sm text-[var(--text-color-light)] w-32 sm:w-44 shrink-0"
-                >
-                  Funktion
-                </span>
-                <span class="text-xs sm:text-sm font-medium text-[var(--text-color)]">
-                  {{ selected.jobTitle || selected.funktion || '-' }}
-                </span>
-              </div>
+              <!--              <div class="flex items-center gap-3">-->
+              <!--                <i-->
+              <!--                  class="fa-solid fa-user-group text-[var(&#45;&#45;text-color-light)] text-base w-5 text-center shrink-0"-->
+              <!--                ></i>-->
+              <!--                <span-->
+              <!--                  class="text-xs sm:text-sm text-[var(&#45;&#45;text-color-light)] w-32 sm:w-44 shrink-0"-->
+              <!--                >-->
+              <!--                  Funktion-->
+              <!--                </span>-->
+              <!--                <span class="text-xs sm:text-sm font-medium text-[var(&#45;&#45;text-color)]">-->
+              <!--                  {{ selected.jobTitle || selected.funktion || '-' }}-->
+              <!--                </span>-->
+              <!--              </div>-->
 
               <div class="flex items-center gap-3">
                 <i
@@ -483,9 +510,13 @@ async function submitCreate() {
 
             <div
               v-if="!isEditing"
-              class="flex items-center gap-4 mt-8 pt-6 border-t border-[var(--border-color)]/60"
+              class="flex items-center gap-4 mt-8 pt-6"
+              :class="
+                authStore.user?.id !== selected.id ? 'border-t border-[var(--border-color)]/60' : ''
+              "
             >
               <button
+                v-if="authStore.user?.id !== selected.id"
                 type="button"
                 @click="toggleActive"
                 :disabled="submitting"
@@ -494,15 +525,16 @@ async function submitCreate() {
                     ? 'border-[var(--error-color)] text-[var(--error-color)] hover:bg-[var(--error-color-light)]'
                     : 'border-[var(--success-color)] text-[var(--success-color)] hover:bg-[color-mix(in_srgb,var(--success-color)_15%,transparent)]'
                 "
-                class="flex-1 py-2.5 px-4 rounded-xl border bg-[var(--surface-color)] text-sm font-medium disabled:opacity-50 transition duration-200 cursor-pointer text-center"
+                class="lift-hover flex-1 py-2.5 px-4 rounded-xl border bg-[var(--surface-color)] text-sm font-medium disabled:opacity-50 transition duration-200 cursor-pointer text-center"
               >
                 {{ isActive(selected) ? 'Deaktivieren' : 'Aktivieren' }}
               </button>
               <button
+                v-if="authStore.user?.id !== selected.id"
                 type="button"
                 @click="startEdit"
                 :disabled="submitting"
-                class="flex-1 py-2.5 px-4 rounded-xl bg-[var(--primary-color)] text-[var(--text-color-white)] text-sm font-medium hover:opacity-90 disabled:opacity-50 transition duration-200 cursor-pointer text-center shadow-sm"
+                class="lift-hover flex-1 py-2.5 px-4 rounded-xl bg-[var(--primary-color)] text-[var(--text-color-white)] text-sm font-medium hover:opacity-90 disabled:opacity-50 transition duration-200 cursor-pointer text-center shadow-sm"
               >
                 Bearbeiten
               </button>
