@@ -67,6 +67,16 @@ async function approveRequest(req, res) {
   // Pruefen ob der Benutzer schon existiert
   let user = await authModel.findUserByEmail(request.email);
   if (user) {
+    const expired = user.reset_token && user.reset_token_expires && new Date(user.reset_token_expires) < new Date();
+    if (expired) {
+      const resetToken = await authService.createPasswordResetToken(user.id);
+      await authModel.updateAccessRequestStatus(id, 'approved');
+      return res.json({
+        message: 'Zugangsanfrage erneut genehmigt und neuer Passwort-Link erstellt',
+        setPasswordToken: resetToken,
+        setPasswordLink: `/set-password?token=${resetToken}`,
+      });
+    }
     await authModel.updateAccessRequestStatus(id, 'approved');
     return sendError(res, 409, 'EMAIL_ALREADY_REGISTERED', 'Für diese E-Mail-Adresse besteht bereits ein Benutzerkonto.');
   }
