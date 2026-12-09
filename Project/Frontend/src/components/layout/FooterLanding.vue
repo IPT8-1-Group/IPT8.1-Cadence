@@ -13,7 +13,7 @@
     <div class="grid grid-cols-1 md:grid-cols-3 items-center gap-4 text-center md:text-left">
       <RouterLink to="/" aria-label="Cadence Startseite" class="flex justify-center
                       md:justify-start">
-        <Logo class="footer-logo w-[120px] min-w-[100px]"/>
+        <Logo class="footer-logo w-[96px] min-w-[80px]"/>
       </RouterLink>
 
       <a
