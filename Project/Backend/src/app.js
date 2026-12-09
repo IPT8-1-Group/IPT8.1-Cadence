@@ -9,7 +9,7 @@ const kursRoutes = require('./routes/kursRoutes');
 const grobplanungRoutes = require('./routes/grobplanungRoutes');
 const feinplanungRoutes = require('./routes/feinplanungRoutes');
 const { requireAuth } = require('./middlewares/authMiddleware');
-const errorHandler = require('./middlewares/errohandling.middeleware');
+const errorHandler = require('./middlewares/errorHandling.middleware');
 const sendError = require('./utils/apiError');
 
 const app = express();

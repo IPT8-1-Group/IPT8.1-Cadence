@@ -172,7 +172,7 @@ async function sendRegisterRequest() {
 
             <h2 class="font-bold text-lg text-[var(--text-color)] mt-2">Zugang erhalten</h2>
             <p class="text-sm text-[var(--text-color-light)] leading-5">
-              Du erhälst eine E-Mail mit deinen Zugangsdaten und kannst dich anschliessend bei
+              Du erhältst eine E-Mail mit deinen Zugangsdaten und kannst dich anschliessend bei
               Cadence anmelden.
             </p>
           </div>
@@ -183,7 +183,7 @@ async function sendRegisterRequest() {
 
         <p class="text-[var(--text-color-light)] text-sm my-4">
           Sende eine Anfrage an den Administrator. Nach der Prüfung wird dein Konto erstellt und du
-          erhälst eine E-Mail mit deinen Zugangsdaten.
+          erhältst eine E-Mail mit deinen Zugangsdaten.
         </p>
 
         <form class="flex flex-col w-full gap-3" @submit.prevent="sendRegisterRequest">
