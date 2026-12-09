@@ -44,8 +44,8 @@ body {
 
 @media (max-width: 767px) {
   ::-webkit-scrollbar:horizontal {
-    height: 3px;
-    length:20px ;
+    height: 0px;
+   
   }
 }
 
