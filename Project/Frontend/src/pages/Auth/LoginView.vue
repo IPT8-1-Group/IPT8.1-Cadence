@@ -108,6 +108,14 @@ async function sendLogin() {
           </Svg>
         </button>
 
+        <RouterLink
+          to="/register"
+          type="submit"
+          class="flex items-center justify-center gap-1 cursor-pointer lift-hover w-full rounded-xl bg-transparent px-5 py-3 text-sm font-semibold text-[var(--primary-color)] border-2 border-[var(--primary-color)] transition duration-200 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--primary-color)] focus-visible:ring-offset-2 active:scale-[0.98]"
+        >
+          Noch kein Konto?
+        </RouterLink>
+
         <p v-if="error" class="text-[var(--error-color)] text-xs my-2">{{ error?.trim() }}</p>
       </form>
     </div>

@@ -1,5 +1,6 @@
 import type { Course } from '@/types/course'
 import type {
+  Grobplanung,
   MoveOutlineContentRequest,
   OutlineClassPlan,
   OutlineContentPosition,
@@ -13,91 +14,51 @@ export function buildOutlineRows(
   courses: Course[],
   plans: ReadonlyMap<number, OutlineClassPlan>,
 ): OutlineScheduleRow[] {
-  const result = new Map<string, OutlineScheduleRow>()
-  for (const course of courses) {
-    const plan = plans.get(course.id)
-    if (!plan) continue
+  // Topics have stable module IDs; equal titles remain separate topics.
+  const topics = new Map<number, Grobplanung>()
+  for (const plan of plans.values()) for (const topic of plan.outlines) topics.set(topic.id, topic)
+  return buildModuleOutlineRows([...topics.values()], courses, plans)
+}
 
-    const days = new Map(
-      plan.days.map((day, index) => [
-        day.id,
-        { day, dateKey: courseDateKey(day.date), number: index + 1 },
-      ]),
-    )
-    const byTopic = new Map<number, OutlineScheduleSession[]>()
-    for (const placement of plan.placements) {
-      const session = days.get(placement.dayId)
-      if (!session) continue
-      const appointments = byTopic.get(placement.outlineId) ?? []
-      appointments.push(session)
-      byTopic.set(placement.outlineId, appointments)
+export function buildModuleOutlineRows(
+  outlines: Grobplanung[],
+  courses: Course[],
+  plans: ReadonlyMap<number, OutlineClassPlan>,
+): OutlineScheduleRow[] {
+  return [...outlines].sort((a, b) => a.position - b.position || a.id - b.id).map(topic => {
+    const row: OutlineScheduleRow = {
+      key: String(topic.id), topic, topics: new Map(), sessions: new Map(),
     }
-
-    // Start with topics in lesson order, followed by topics awaiting assignment.
-    const order = new Map<number, number>()
-    const placementsByDay = new Map<number, number[]>()
-    for (const { dayId, outlineId } of plan.placements) {
-      const ids = placementsByDay.get(dayId) ?? []
-      ids.push(outlineId)
-      placementsByDay.set(dayId, ids)
-    }
-    for (const day of plan.days) {
-      for (const id of placementsByDay.get(day.id) ?? []) {
-        if (!order.has(id)) order.set(id, order.size)
-      }
-    }
-    const orderedTopics = [...plan.outlines].sort(
-      (a, b) => (order.get(a.id) ?? Infinity) - (order.get(b.id) ?? Infinity) || a.id - b.id,
-    )
-
-    const counts = new Map<string, number>()
-    for (const topic of orderedTopics) {
-      // Each class owns its topics. Compare identical contents without merging records.
-      const identity = JSON.stringify([topic.title.trim(), topic.desc?.trim() ?? ''])
-      const occurrence = (counts.get(identity) ?? 0) + 1
-      counts.set(identity, occurrence)
-      const key = JSON.stringify([identity, occurrence])
-      let row = result.get(key)
-      if (!row) {
-        row = { key, topic, topics: new Map(), sessions: new Map() }
-        result.set(key, row)
-      }
-      row.sessions.set(
-        course.id,
-        (byTopic.get(topic.id) ?? []).sort((a, b) => a.number - b.number),
-      )
+    for (const course of courses) {
+      const plan = plans.get(course.id)
       row.topics.set(course.id, topic)
+      const sessions: OutlineScheduleSession[] = []
+      for (const placement of plan?.placements ?? []) {
+        if (placement.outlineId !== topic.id) continue
+        const index = plan!.days.findIndex(day => day.id === placement.dayId)
+        const day = plan!.days[index]
+        if (day) sessions.push({ day, dateKey: courseDateKey(day.date), number: index + 1 })
+      }
+      row.sessions.set(course.id, sessions.sort((a, b) => a.number - b.number))
     }
-  }
-  return [...result.values()]
+    return row
+  })
 }
 
 function matches(position: OutlineContentPosition, row: OutlineScheduleRow) {
-  return [...row.topics.values()].some((topic) => position.outlineIds.includes(topic.id))
+  return position.outlineIds.includes(row.topic.id)
 }
 
 export function resolveContentPositions(
   rows: OutlineScheduleRow[],
-  plans: ReadonlyMap<number, OutlineClassPlan>,
-  saved: OutlineContentPosition[],
+  _plans: ReadonlyMap<number, OutlineClassPlan>,
+  _saved: OutlineContentPosition[],
 ): OutlineContentPosition[] {
-  return rows.map((row, index) => {
-    const existing = saved.find((position) => matches(position, row))
-    if (existing)
-      return { ...existing, outlineIds: [...row.topics.values()].map((topic) => topic.id) }
-    const source = plans.get(row.topic.fk_course)
-    const dayIds = new Set(
-      source?.placements
-        .filter((placement) => placement.outlineId === row.topic.id)
-        .map((placement) => placement.dayId),
-    )
-    const dayIndex = source?.days.findIndex((day) => dayIds.has(day.id)) ?? -1
-    return {
-      outlineIds: [...row.topics.values()].map((topic) => topic.id),
-      dayIndex: dayIndex < 0 ? null : dayIndex,
-      position: index,
-    }
-  })
+  return rows.map(row => ({
+    outlineIds: [row.topic.id],
+    dayIndex: row.topic.day_index,
+    position: row.topic.position,
+  }))
 }
 
 export function readContentPositions(json: string | null): OutlineContentPosition[] {
@@ -137,11 +98,12 @@ export function readContentPositions(json: string | null): OutlineContentPositio
 
 export function buildOutlineGroups(
   rows: OutlineScheduleRow[],
-  plans: ReadonlyMap<number, OutlineClassPlan>,
+  _plans: ReadonlyMap<number, OutlineClassPlan>,
   dayNames: string[],
   positions: OutlineContentPosition[],
 ): OutlinePlanningGroup[] {
-  const groups: OutlinePlanningGroup[] = dayNames.map((_, dayIndex) => ({
+  const dayCount = Math.max(dayNames.length, ...rows.map(row => (row.topic.day_index ?? -1) + 1))
+  const groups: OutlinePlanningGroup[] = Array.from({ length: dayCount }, (_, dayIndex) => ({
     key: `day-${dayIndex}`,
     dayIndex,
     label: `${dayIndex + 1}. Tag`,
@@ -157,16 +119,7 @@ export function buildOutlineGroups(
   for (const [index, row] of rows.entries()) {
     const saved = positions.find((position) => matches(position, row))
     let dayIndex = saved?.dayIndex
-    if (dayIndex === undefined) {
-      const source = plans.get(row.topic.fk_course)
-      const dayIds = new Set(
-        source?.placements
-          .filter((placement) => placement.outlineId === row.topic.id)
-          .map((placement) => placement.dayId),
-      )
-      const original = source?.days.findIndex((day) => dayIds.has(day.id)) ?? -1
-      dayIndex = original < 0 ? null : original
-    }
+    if (dayIndex === undefined) dayIndex = row.topic.day_index
     const group = dayIndex !== null ? (groups[dayIndex] ?? unassigned) : unassigned
     group.rows.push(row)
     order.set(row.key, saved?.position ?? index)
@@ -207,7 +160,7 @@ export function moveOutlineContent(
       )
         return saved
       return {
-        outlineIds: [...row.topics.values()].map((topic) => topic.id),
+        outlineIds: [row.topic.id],
         dayIndex: group.dayIndex,
         position,
       }

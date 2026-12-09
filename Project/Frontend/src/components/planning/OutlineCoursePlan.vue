@@ -6,7 +6,6 @@ import OutlineClassSchedule from './OutlineClassSchedule.vue'
 import {
   createCourseDayApi,
   deleteCourseDayApi,
-  getCourseByIdApi,
   getCourseDaysApi,
   updateCourseDayApi,
   updateCourseAssessmentApi,
@@ -15,6 +14,8 @@ import {
   createGrobplanungApi,
   deleteGrobplanungApi,
   getGrobplanungenApi,
+  getModuleOutlinesApi,
+  saveModuleOutlineLayoutApi,
   getOutlinePlacementsApi,
   updateGrobplanungApi,
 } from '@/api/grobplanung.api'
@@ -32,14 +33,13 @@ import { courseDateKey, shiftDate, weekStart } from '@/utils/outlineWeek'
 import { useAuthStore } from '@/stores/authStore'
 import {
   buildOutlineGroups,
-  buildOutlineRows,
+  buildModuleOutlineRows,
   moveOutlineContent,
-  readContentPositions,
   resolveContentPositions,
 } from '@/utils/outlineContentLayout'
 
 const props = defineProps<{
-  courseId: number
+  courseId?: number
   module: ModuleDetail
   courses: Course[]
   planningOnly?: boolean
@@ -47,7 +47,7 @@ const props = defineProps<{
   selectedWeekdays?: string[]
 }>()
 const week = defineModel<string | null>('week', { required: true })
-const emit = defineEmits<{ busy: [value: boolean]; addClass: [] }>()
+const emit = defineEmits<{ busy: [value: boolean]; addClass: []; dayCount: [value: number] }>()
 
 type Editor =
   | {
@@ -69,6 +69,7 @@ type Editor =
     }
   | { kind: 'assessment'; value: string }
 
+const moduleOutlines = ref<Grobplanung[]>([])
 const storedPlans = shallowRef(new Map<number, OutlineClassPlan>())
 const hiddenTopics = ref(new Set<number>())
 const hiddenDays = ref(new Set<number>())
@@ -90,7 +91,7 @@ const plans = computed(
       ]),
     ),
 )
-const plan = computed(() => plans.value.get(props.courseId))
+const plan = computed(() => plans.value.get(props.courseId ?? 0))
 const days = computed(() => plan.value?.days ?? [])
 let active = true
 onBeforeUnmount(() => {
@@ -101,7 +102,7 @@ const editor = ref<Editor | null>(null)
 const editingClass = computed(() => {
   const form = editor.value
   return form?.kind === 'day' || form?.kind === 'topic'
-    ? props.courses.find((course) => course.id === form.courseId)?.title
+    ? (form.kind === 'topic' ? props.module.title : props.courses.find((course) => course.id === form.courseId)?.title)
     : undefined
 })
 const editorForm = ref<HTMLFormElement | null>(null)
@@ -118,57 +119,39 @@ watch(
   { flush: 'sync' },
 )
 const authStore = useAuthStore()
-const contentPositions = ref<OutlineContentPosition[]>([])
 const contentStorageKey = computed(
   () => `cadence.outline-content.${authStore.user?.id ?? 'local'}.${props.module.id}`,
 )
-watch(
-  contentStorageKey,
-  (key) => {
-    try {
-      contentPositions.value = readContentPositions(localStorage.getItem(key))
-    } catch {
-      contentPositions.value = []
-    }
-  },
-  { immediate: true },
-)
-const contentRows = computed(() => buildOutlineRows(props.courses, plans.value))
+const contentRows = computed(() => buildModuleOutlineRows(
+  moduleOutlines.value.filter(topic => !hiddenTopics.value.has(topic.id)), props.courses, plans.value,
+))
 const dayNames = computed(() => props.selectedWeekdays ?? days.value.map(() => ''))
 const resolvedPositions = computed(() =>
-  resolveContentPositions(contentRows.value, plans.value, contentPositions.value),
+  resolveContentPositions(contentRows.value, plans.value, []),
 )
 const planningGroups = computed(() =>
   buildOutlineGroups(contentRows.value, plans.value, dayNames.value, resolvedPositions.value),
 )
 
-function persistContentPositions() {
-  try {
-    localStorage.setItem(contentStorageKey.value, JSON.stringify(contentPositions.value))
-  } catch {
-    actionError.value = 'Die Inhaltsanordnung konnte nicht dauerhaft im Browser gespeichert werden.'
-    showNotification(actionError.value)
-  }
+watch(planningGroups, groups => emit('dayCount', groups.filter(group => group.dayIndex !== null).length), { immediate: true })
+
+async function persistContentPositions(positions: OutlineContentPosition[]) {
+  await saveModuleOutlineLayoutApi(props.module.id, positions.flatMap(item =>
+    item.outlineIds.map(outlineId => ({ outlineId, dayIndex: item.dayIndex, position: item.position })),
+  ))
+  const byId = new Map(positions.flatMap(item => item.outlineIds.map(id => [id, item] as const)))
+  moduleOutlines.value = moduleOutlines.value.map(topic => {
+    const item = byId.get(topic.id)
+    return item ? { ...topic, day_index: item.dayIndex, position: item.position } : topic
+  })
 }
 
-function moveContent(request: MoveOutlineContentRequest) {
+async function moveContent(request: MoveOutlineContentRequest) {
   if (locked.value) return
-  const previous = resolvedPositions.value.map((position) => ({
-    ...position,
-    outlineIds: [...position.outlineIds],
-  }))
+  const previous = resolvedPositions.value.map(item => ({ ...item, outlineIds: [...item.outlineIds] }))
   const next = moveOutlineContent(planningGroups.value, resolvedPositions.value, request)
-  if (next === resolvedPositions.value || JSON.stringify(previous) === JSON.stringify(next)) return
-  const key = contentStorageKey.value
-  contentPositions.value = next
-  actionError.value = ''
-  persistContentPositions()
-  if (actionError.value) return
-  showNotification('Inhalt verschoben.', () => {
-    localStorage.setItem(key, JSON.stringify(previous))
-    if (active && contentStorageKey.value === key) contentPositions.value = previous
-    showNotification('Verschiebung rückgängig gemacht.')
-  })
+  if (JSON.stringify(previous) === JSON.stringify(next)) return
+  await save(async () => { await persistContentPositions(next) }, 'Inhalt verschoben.')
 }
 
 function addUnassignedTopic() {
@@ -195,21 +178,15 @@ async function fetchClassPlan(id: number): Promise<OutlineClassPlan> {
 }
 
 async function refresh() {
-  const otherCourses = props.courses.filter((course) => course.id !== props.courseId)
-  const [course, selected, otherPlans] = await Promise.all([
-    getCourseByIdApi(props.courseId),
-    fetchClassPlan(props.courseId),
-    Promise.allSettled(otherCourses.map((other) => fetchClassPlan(other.id))),
+  const [outlines, results] = await Promise.all([
+    getModuleOutlinesApi(props.module.id),
+    Promise.all(props.courses.map(async course => [course.id, await fetchClassPlan(course.id)] as const)),
   ])
   if (!active) return
-
-  const result = new Map<number, OutlineClassPlan>([[props.courseId, selected]])
-  for (const [index, response] of otherPlans.entries()) {
-    const other = otherCourses[index]
-    if (other && response.status === 'fulfilled') result.set(other.id, response.value)
-  }
-  assessment.value = course.assessment ?? null
+  moduleOutlines.value = outlines
+  const result = new Map<number, OutlineClassPlan>(results)
   storedPlans.value = result
+  assessment.value = props.courses.find(course => course.id === props.courseId)?.assessment ?? null
 
   if (!week.value) {
     const dates = Array.from(result.values()).flatMap((plan) =>
@@ -282,7 +259,7 @@ function closeEditor() {
   actionError.value = ''
 }
 
-function editDay(day?: CourseDay, courseId = props.courseId, calendarIndex?: number) {
+function editDay(day?: CourseDay, courseId = props.courseId ?? 0, calendarIndex?: number) {
   const date = day ? (courseDateKey(day.date) ?? '') : ''
   openEditor({
     kind: 'day',
@@ -340,7 +317,7 @@ function editTopic(
     title: outline?.title ?? '',
     desc: outline?.desc ?? '',
     dayId,
-    courseId: outline?.fk_course ?? props.courseId,
+    courseId: props.courseId ?? 0,
     logicalDayIndex,
   })
 }
@@ -370,27 +347,14 @@ function submit() {
         id === null
           ? createGrobplanungApi({
               ...data,
-              fk_course: form.courseId,
-              dayId: null,
-            }).then((outline) => {
-              const group = planningGroups.value.find((group) => group.dayIndex === null)
-              contentPositions.value = [
-                ...resolvedPositions.value,
-                {
-                  outlineIds: [outline.id],
-                  dayIndex: null,
-                  position: group?.rows.length ?? 0,
-                },
-              ]
-              persistContentPositions()
-              return outline
+              fk_module: props.module.id,
             })
           : updateGrobplanungApi(id, data),
       'Thema gespeichert.',
     )
   } else if (form.kind === 'assessment') {
     void save(
-      () => updateCourseAssessmentApi(props.courseId, form.value.trim() || null),
+      () => updateCourseAssessmentApi(props.courseId!, form.value.trim() || null),
       'Kurskontrolle gespeichert.',
     )
   }
@@ -432,9 +396,7 @@ function removeEditingDay() {
   if (day) removeDay(day)
 }
 function removeTopic(id: number) {
-  const topic = Array.from(storedPlans.value.values())
-    .flatMap((plan) => plan.outlines)
-    .find((topic) => topic.id === id)
+  const topic = moduleOutlines.value.find(topic => topic.id === id)
   if (!topic || busy.value || hiddenTopics.value.has(id)) return
   const currentUser = authStore.user?.id
   hiddenTopics.value.add(id)
@@ -679,7 +641,7 @@ const button =
         </fieldset>
       </form>
 
-      <p v-if="!days.length" class="mt-3 text-sm text-[var(--text-color-light)]">
+      <p v-if="courses.length && !days.length" class="mt-3 text-sm text-[var(--text-color-light)]">
         Für diese Klasse sind noch keine Kurstage erfasst.
       </p>
     </section>
