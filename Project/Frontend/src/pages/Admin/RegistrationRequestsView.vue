@@ -112,16 +112,17 @@ async function handleReject() {
   <SectionComp>
     <div class="px-4 py-8 sm:px-8">
       <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-        <div class="flex items-center gap-4 min-w-0">
-          <div
-            class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center shrink-0 bg-[var(--primary-color-light)] text-[var(--primary-color)]"
-          >
-            <i class="fa-solid fa-inbox text-xl sm:text-2xl"></i>
-          </div>
-          <h1 class="text-2xl sm:text-3xl font-bold text-[var(--primary-color)] truncate">
-            Registrierungsanfragen
-          </h1>
-        </div>
+        <div class="flex items-center justify-center sm:justify-start gap-4 min-w-0">
+  <div
+    class="hidden sm:flex w-14 h-14 rounded-2xl items-center justify-center shrink-0 bg-[var(--primary-color-light)] text-[var(--primary-color)]"
+  >
+    <i class="fa-solid fa-user-group text-2xl"></i>
+  </div>
+
+  <h1 class="text-2xl sm:text-3xl font-bold text-[var(--primary-color)] truncate">
+    Anfragen
+  </h1>
+</div>
 
         <label
           class="flex h-11 w-full sm:w-72 items-center gap-2.5 rounded-xl border border-[var(--border-color)] bg-[var(--surface-color)] px-3.5 text-sm text-[var(--text-color-light)] shrink-0"
