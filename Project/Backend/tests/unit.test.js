@@ -8,7 +8,7 @@ const {
   validatePatchModule,
   validateLearningObjectives,
 } = require('../src/middlewares/module.middleware');
-const errorHandler = require('../src/middlewares/errohandling.middeleware');
+const errorHandler = require('../src/middlewares/errorHandling.middleware');
 
 function mockRes() {
   return {

@@ -2,7 +2,7 @@ const { describe, it, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const jwt = require('jsonwebtoken');
 const app = require('../src/app');
-const pool = require('../src/confing/database');
+const pool = require('../src/config/database');
 const { JWT_SECRET } = require('../src/middlewares/authMiddleware');
 
 let server;
