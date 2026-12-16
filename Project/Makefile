@@ -1,15 +1,15 @@
 .PHONY: b bh u s d dv r rh test lint e2e
 
 # build
-b: 
+b: test
 	docker compose up --build
 
 # build hidden
-bh:
+bh: test
 	docker compose up --build -d
 
 # up
-u: 
+u: test
 	docker compose up
 
 # stop

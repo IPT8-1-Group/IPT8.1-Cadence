@@ -55,6 +55,9 @@ async function routerToModuleDetailed(id: number) {
   await router.push(`/moduleDetail/${id}`)
 }
 
+const createModuleInitialValues = ref<CreateModuleRequestALearningObj>()
+const duplicateIsLoading = ref(false)
+
 async function moduleEditHandler(moduleId: number, event: string) {
   if (event === 'details') {
     if (updateModuleIsLoading.value || updateModuleIsSaving.value) return
@@ -72,6 +75,30 @@ async function moduleEditHandler(moduleId: number, event: string) {
       updateModuleIsLoading.value = false
     }
     return
+  }
+  if (event === 'duplicate' && !duplicateIsLoading.value) {
+    duplicateIsLoading.value = true
+
+    try {
+      const original = await moduleStore.getModuleById(moduleId)
+
+      if (!original) {
+        showNotification(moduleStore.error ?? 'Modul konnte nicht geladen werden.')
+        return
+      }
+
+      createModuleError.value = null
+      createModuleInitialValues.value = {
+        code: '',
+        title: `${original.title} (Kopie)`,
+        description: original.description ?? '',
+        learningObjectives: [...original.learningObjectives],
+      }
+
+      createModuleIsOpen.value = true
+    } finally {
+      duplicateIsLoading.value = false
+    }
   }
   if (event === 'outline') return router.push(`/outlinePlanning/${moduleId}`)
   if (event === 'detailPlan') return router.push(`/detailedplanning/${moduleId}`)
@@ -124,7 +151,9 @@ async function onUpdateModule(module: PatchModuleRequest) {
 const createModuleIsOpen = ref<boolean>(false)
 const createModuleError = ref<string | null>(null)
 function switchCreateModule() {
-  return (createModuleIsOpen.value = !createModuleIsOpen.value)
+  createModuleIsOpen.value = !createModuleIsOpen.value
+  createModuleInitialValues.value = undefined
+  createModuleError.value = null
 }
 
 async function onCreateModule(value: CreateModuleRequestALearningObj) {
@@ -137,7 +166,12 @@ async function onCreateModule(value: CreateModuleRequestALearningObj) {
   if (data?.id === null || data?.id === undefined)
     return (createModuleError.value = moduleStore.error)
 
-  await moduleStore.replaceLearningObjectives(data.id, value.learningObjectives)
+  const learningObjectives = value.learningObjectives
+    .map((text) => text.trim())
+    .filter((text) => text.length > 0)
+
+  if (learningObjectives.length > 0)
+    await moduleStore.replaceLearningObjectives(data.id, learningObjectives)
   if (moduleStore.error) return (createModuleError.value = moduleStore.error)
 
   createModuleIsOpen.value = false
@@ -211,11 +245,12 @@ async function onDeleteModule(id: number) {
     <div class="grid grid-cols-1 gap-3 mx-8 my-8">
       <CreateModule
         v-if="createModuleIsOpen"
+        :initial-values="createModuleInitialValues"
         @close="switchCreateModule"
         @create="onCreateModule"
         class="mt-5"
       >
-        <p v-if="createModuleError"  class="text-[var(--error-color)] text-xs my-2">
+        <p v-if="createModuleError" class="text-[var(--error-color)] text-xs my-2">
           {{ createModuleError?.trim() }}
         </p>
       </CreateModule>
@@ -249,7 +284,7 @@ async function onDeleteModule(id: number) {
       >
         <div class="flex items-center gap-3 min-w-0 flex-1">
           <Svg
-            class="w-[60px] h-[60px] shrink-0 rounded-lg bg-[var(--secondary-color-light)] text-[var(--secondary-color)] "
+            class="w-[60px] h-[60px] shrink-0 rounded-lg bg-[var(--secondary-color-light)] text-[var(--secondary-color)]"
           >
             <i :class="getModuleIcon(module.title)" class="sm:text-[40px] text-[35px]"></i>
           </Svg>
@@ -272,14 +307,16 @@ async function onDeleteModule(id: number) {
               {{ module.courseCount ?? 'Nicht gesetzt' }}
             </p>
           </div>
-          <div class="border-l  border-[var(--border-color)] pl-5">
+          <div class="border-l border-[var(--border-color)] pl-5">
             <span class="sm:text-sm text-xs text-[var(--text-color-light)]">Erstellt am</span>
             <p class="mt-1 sm:text-sm text-xs text-[var(--text-color)]">
               {{ module.createdAt ?? 'Nicht gesetzt' }}
             </p>
           </div>
           <div class="border-l border-[var(--border-color)] pl-5">
-            <span class="sm:text-sm text-xs text-[var(--text-color-light)]">Zuletzt bearbeitet</span>
+            <span class="sm:text-sm text-xs text-[var(--text-color-light)]"
+              >Zuletzt bearbeitet</span
+            >
             <p class="mt-1 sm:text-sm text-xs text-[var(--text-color)]">
               {{ module.updatedAt ?? 'Nicht gesetzt' }}
             </p>
@@ -287,7 +324,10 @@ async function onDeleteModule(id: number) {
         </div>
         <div class="flex items-center justify-end gap-3 shrink-0">
           <ModuleEditMenu @select="moduleEditHandler(module.id, $event)"></ModuleEditMenu>
-          <ModuleOptionsMenu @delete="onDeleteModule(module.id)"></ModuleOptionsMenu>
+          <ModuleOptionsMenu
+            @select="moduleEditHandler(module.id, $event)"
+            @delete="onDeleteModule(module.id)"
+          ></ModuleOptionsMenu>
         </div>
       </div>
 
