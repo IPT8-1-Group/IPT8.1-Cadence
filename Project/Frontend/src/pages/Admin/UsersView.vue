@@ -270,15 +270,21 @@ async function submitCreate() {
         <span>Benutzer werden geladen ...</span>
       </div>
 
-      <div v-else class="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-6 items-start">
-        <div class="lg:col-span-6 flex flex-col gap-3">
+      <div v-else class="grid grid-cols-1 gap-3 lg:grid-cols-12 lg:gap-6 mt-6 items-start">
+        <div class="contents max-lg:[&>[data-selected=true]~div]:order-2 lg:col-span-6 lg:flex lg:flex-col lg:gap-3">
           <div
             v-for="user in filteredUsers"
             :key="user.id"
+            :data-selected="selectedId === user.id"
+            role="button"
+            tabindex="0"
+            :aria-expanded="selectedId === user.id"
+            @keydown.enter.prevent="selectedId = user.id"
+            @keydown.space.prevent="selectedId = user.id"
             @click="selectedId = user.id"
             :class="[
               selectedId === user.id
-                ? 'border-[var(--primary-color)] bg-[var(--hover-light-color)] shadow-sm'
+                ? 'border-[var(--primary-color)] bg-[var(--hover-light-color)] shadow-sm max-lg:rounded-b-none max-lg:border-b-0 max-lg:transform-none! max-lg:[&_.fa-chevron-right]:rotate-90'
                 : 'border-[var(--border-color)] bg-[var(--surface-color)] hover:bg-[var(--hover-light-color)]',
               authStore.user?.id === user.id
                 ? 'cursor-not-allowed! bg-[var(--primary-color)]! border-[var(--primary-color)]! hover:bg-[var(--primary-color)]! text-[var(--text-color-white)]!'
@@ -306,7 +312,7 @@ async function submitCreate() {
                   </h3>
                   <span
                     v-if="!isActive(user)"
-                    class="px-2 py-0.5 rounded-full text-xs font-medium bg-[var(--secondary-color-light)] text-[var(--text-color-light)] shrink-0"
+                    class="max-sm:hidden px-2 py-0.5 rounded-full text-xs font-medium bg-[var(--secondary-color-light)] text-[var(--text-color-light)] shrink-0"
                   >
                     Deaktiviert
                   </span>
@@ -358,13 +364,13 @@ async function submitCreate() {
           </div>
         </div>
 
-        <div class="lg:col-span-6">
+        <div class="max-lg:order-1 lg:col-span-6">
           <div
             v-if="selected"
-            class="border border-[var(--border-color)] bg-[var(--surface-color)] rounded-2xl p-6 sm:p-8 flex flex-col justify-between shadow-sm"
+            class="border border-[var(--border-color)] bg-[var(--surface-color)] rounded-2xl p-4 sm:p-8 flex flex-col justify-between shadow-sm max-lg:-mt-3 max-lg:rounded-t-none max-lg:border-[var(--primary-color)] max-lg:[overflow-wrap:anywhere]"
           >
-            <div class="flex items-center justify-between gap-4 pb-6">
-              <h2 class="text-xl sm:text-2xl font-bold text-[var(--primary-color)] truncate">
+            <div class="flex items-center justify-end lg:justify-between gap-4 pb-3 lg:pb-6">
+              <h2 class="hidden lg:block text-xl sm:text-2xl font-bold text-[var(--primary-color)] truncate">
                 {{ getFullName(selected) }}
               </h2>
               <span
@@ -385,7 +391,7 @@ async function submitCreate() {
                   class="fa-regular fa-envelope text-[var(--text-color-light)] text-base w-5 text-center shrink-0"
                 ></i>
                 <span
-                  class="text-xs sm:text-sm text-[var(--text-color-light)] w-32 sm:w-44 shrink-0"
+                  class="text-xs sm:text-sm text-[var(--text-color-light)] w-24 sm:w-44 shrink-0"
                 >
                   E-Mail-Adresse
                 </span>
@@ -399,7 +405,7 @@ async function submitCreate() {
                   class="fa-solid fa-building-columns text-[var(--text-color-light)] text-base w-5 text-center shrink-0"
                 ></i>
                 <span
-                  class="text-xs sm:text-sm text-[var(--text-color-light)] w-32 sm:w-44 shrink-0"
+                  class="text-xs sm:text-sm text-[var(--text-color-light)] w-24 sm:w-44 shrink-0"
                 >
                   Schule / Institution
                 </span>
@@ -413,7 +419,7 @@ async function submitCreate() {
               <!--                  class="fa-solid fa-user-group text-[var(&#45;&#45;text-color-light)] text-base w-5 text-center shrink-0"-->
               <!--                ></i>-->
               <!--                <span-->
-              <!--                  class="text-xs sm:text-sm text-[var(&#45;&#45;text-color-light)] w-32 sm:w-44 shrink-0"-->
+              <!--                  class="text-xs sm:text-sm text-[var(&#45;&#45;text-color-light)] w-24 sm:w-44 shrink-0"-->
               <!--                >-->
               <!--                  Funktion-->
               <!--                </span>-->
@@ -427,7 +433,7 @@ async function submitCreate() {
                   class="fa-regular fa-id-badge text-[var(--text-color-light)] text-base w-5 text-center shrink-0"
                 ></i>
                 <span
-                  class="text-xs sm:text-sm text-[var(--text-color-light)] w-32 sm:w-44 shrink-0"
+                  class="text-xs sm:text-sm text-[var(--text-color-light)] w-24 sm:w-44 shrink-0"
                 >
                   Rolle
                 </span>
@@ -441,7 +447,7 @@ async function submitCreate() {
                   class="fa-regular fa-calendar text-[var(--text-color-light)] text-base w-5 text-center shrink-0"
                 ></i>
                 <span
-                  class="text-xs sm:text-sm text-[var(--text-color-light)] w-32 sm:w-44 shrink-0"
+                  class="text-xs sm:text-sm text-[var(--text-color-light)] w-24 sm:w-44 shrink-0"
                 >
                   Erstellt am
                 </span>
@@ -512,7 +518,7 @@ async function submitCreate() {
 
             <div
               v-if="!isEditing"
-              class="flex items-center gap-4 mt-8 pt-6"
+              class="flex max-sm:flex-col max-sm:items-stretch sm:items-center gap-4 mt-8 pt-6"
               :class="
                 authStore.user?.id !== selected.id ? 'border-t border-[var(--border-color)]/60' : ''
               "
@@ -544,7 +550,7 @@ async function submitCreate() {
 
             <div
               v-else
-              class="flex items-center gap-4 mt-8 pt-6 border-t border-[var(--border-color)]/60"
+              class="flex max-sm:flex-col max-sm:items-stretch sm:items-center gap-4 mt-8 pt-6 border-t border-[var(--border-color)]/60"
             >
               <button
                 type="button"
@@ -567,7 +573,7 @@ async function submitCreate() {
 
           <div
             v-else
-            class="border border-[var(--border-color)] bg-[var(--surface-color)] rounded-2xl p-8 flex flex-col items-center justify-center text-center text-[var(--text-color-light)]"
+            class="border border-[var(--border-color)] bg-[var(--surface-color)] rounded-2xl p-8 hidden lg:flex flex-col items-center justify-center text-center text-[var(--text-color-light)]"
           >
             <i class="fa-regular fa-id-card text-4xl mb-3"></i>
             <p class="text-sm font-medium text-[var(--text-color)]">Kein Benutzer ausgewählt</p>

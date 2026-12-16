@@ -194,15 +194,21 @@ async function handleReject() {
         <span>Anfragen werden geladen ...</span>
       </div>
 
-      <div v-else class="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-6 items-start">
-        <div class="lg:col-span-6 flex flex-col gap-3">
+      <div v-else class="grid grid-cols-1 gap-3 lg:grid-cols-12 lg:gap-6 mt-6 items-start">
+        <div class="contents max-lg:[&>[data-selected=true]~div]:order-2 lg:col-span-6 lg:flex lg:flex-col lg:gap-3">
           <div
             v-for="req in filteredRequests"
             :key="req.id"
+            :data-selected="selectedId === req.id"
+            role="button"
+            tabindex="0"
+            :aria-expanded="selectedId === req.id"
+            @keydown.enter.prevent="selectedId = req.id"
+            @keydown.space.prevent="selectedId = req.id"
             @click="selectedId = req.id"
             :class="
               selectedId === req.id
-                ? 'border-[var(--primary-color)] bg-[var(--hover-light-color)] shadow-sm'
+                ? 'border-[var(--primary-color)] bg-[var(--hover-light-color)] shadow-sm max-lg:rounded-b-none max-lg:border-b-0 max-lg:transform-none! max-lg:[&_.fa-chevron-right]:rotate-90'
                 : 'border-[var(--border-color)] bg-[var(--surface-color)] hover:bg-[var(--hover-light-color)]'
             "
             class="flex items-center justify-between p-4 rounded-2xl border transition duration-150 cursor-pointer gap-4"
@@ -230,7 +236,7 @@ async function handleReject() {
               >
                 Link abgelaufen
               </span>
-              <span class="text-xs sm:text-sm font-medium text-[var(--text-color)]">
+              <span class="hidden sm:inline text-sm font-medium text-[var(--text-color)]">
                 {{ formatDate(req.createdAt) }}
               </span>
               <i class="fa-solid fa-chevron-right text-xs text-[var(--text-color-light)]"></i>
@@ -247,13 +253,13 @@ async function handleReject() {
           </div>
         </div>
 
-        <div class="lg:col-span-6">
+        <div class="max-lg:order-1 lg:col-span-6">
           <div
             v-if="selected"
-            class="border border-[var(--border-color)] bg-[var(--surface-color)] rounded-2xl p-6 sm:p-8 flex flex-col justify-between shadow-sm"
+            class="border border-[var(--border-color)] bg-[var(--surface-color)] rounded-2xl p-4 sm:p-8 flex flex-col justify-between shadow-sm max-lg:-mt-3 max-lg:rounded-t-none max-lg:border-[var(--primary-color)] max-lg:[overflow-wrap:anywhere]"
           >
-            <div class="flex items-center justify-between gap-4 pb-6">
-              <h2 class="text-xl sm:text-2xl font-bold text-[var(--primary-color)] truncate">
+            <div class="flex items-center justify-end lg:justify-between gap-4 pb-3 lg:pb-6">
+              <h2 class="hidden lg:block text-xl sm:text-2xl font-bold text-[var(--primary-color)] truncate">
                 {{ selected.firstName }} {{ selected.lastName }}
               </h2>
               <span
@@ -270,7 +276,7 @@ async function handleReject() {
                   class="fa-regular fa-envelope text-[var(--text-color-light)] text-base w-5 text-center shrink-0"
                 ></i>
                 <span
-                  class="text-xs sm:text-sm text-[var(--text-color-light)] w-32 sm:w-44 shrink-0"
+                  class="text-xs sm:text-sm text-[var(--text-color-light)] w-24 sm:w-44 shrink-0"
                 >
                   E-Mail-Adresse
                 </span>
@@ -284,7 +290,7 @@ async function handleReject() {
                   class="fa-solid fa-building-columns text-[var(--text-color-light)] text-base w-5 text-center shrink-0"
                 ></i>
                 <span
-                  class="text-xs sm:text-sm text-[var(--text-color-light)] w-32 sm:w-44 shrink-0"
+                  class="text-xs sm:text-sm text-[var(--text-color-light)] w-24 sm:w-44 shrink-0"
                 >
                   Schule / Institution
                 </span>
@@ -298,7 +304,7 @@ async function handleReject() {
                   class="fa-solid fa-user-group text-[var(--text-color-light)] text-base w-5 text-center shrink-0"
                 ></i>
                 <span
-                  class="text-xs sm:text-sm text-[var(--text-color-light)] w-32 sm:w-44 shrink-0"
+                  class="text-xs sm:text-sm text-[var(--text-color-light)] w-24 sm:w-44 shrink-0"
                 >
                   Funktion
                 </span>
@@ -312,7 +318,7 @@ async function handleReject() {
                   class="fa-regular fa-calendar text-[var(--text-color-light)] text-base w-5 text-center shrink-0"
                 ></i>
                 <span
-                  class="text-xs sm:text-sm text-[var(--text-color-light)] w-32 sm:w-44 shrink-0"
+                  class="text-xs sm:text-sm text-[var(--text-color-light)] w-24 sm:w-44 shrink-0"
                 >
                   Eingegangen am
                 </span>
@@ -345,7 +351,7 @@ async function handleReject() {
 
             <div
               v-if="selected.status === 'pending'"
-              class="flex items-center gap-4 mt-8 pt-6 border-t border-[var(--border-color)]/60"
+              class="flex max-sm:flex-col max-sm:items-stretch sm:items-center gap-4 mt-8 pt-6 border-t border-[var(--border-color)]/60"
             >
               <button
                 type="button"
@@ -387,7 +393,7 @@ async function handleReject() {
 
           <div
             v-else
-            class="border border-[var(--border-color)] bg-[var(--surface-color)] rounded-2xl p-8 flex flex-col items-center justify-center text-center text-[var(--text-color-light)]"
+            class="border border-[var(--border-color)] bg-[var(--surface-color)] rounded-2xl p-8 hidden lg:flex flex-col items-center justify-center text-center text-[var(--text-color-light)]"
           >
             <i class="fa-regular fa-id-card text-4xl mb-3"></i>
             <p class="text-sm font-medium text-[var(--text-color)]">Keine Anfrage ausgewählt</p>
