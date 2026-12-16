@@ -9,6 +9,7 @@ import { useAuthStore } from '@/stores/authStore.ts'
 import { useAdminStore } from '@/stores/adminStore.ts'
 import LoginView from '@/pages/Auth/LoginView.vue'
 import RegisterRequestView from '@/pages/Auth/RegisterRequestView.vue'
+import SetPasswordView from '@/pages/Auth/SetPasswordView.vue'
 import type { User } from '@/types/auth.ts'
 
 const adminUser: User = {
@@ -31,6 +32,7 @@ function makeRouter() {
       { path: '/', name: 'Landingpage', component: { template: '<div />' } },
       { path: '/login', name: 'Login', component: LoginView },
       { path: '/register', name: 'Register', component: RegisterRequestView },
+      { path: '/set-password', name: 'SetPassword', component: SetPasswordView },
       { path: '/dashboard', name: 'Dashboard', component: { template: '<div />' } },
       { path: '/registrationrequest', name: 'RegistrationRequest', component: { template: '<div />' } },
     ],
@@ -186,5 +188,31 @@ describe('Login- & Anfrage-Formulare', () => {
     await reg.find('form').trigger('submit')
     expect(fetchMock).not.toHaveBeenCalled()
     expect(reg.text()).toContain('Vorname ist leer.')
+  })
+
+  it('markiert Passwortanforderungen grau, gruen beim Tippen und rot nach Verlassen', async () => {
+    const router = makeRouter()
+    await router.push('/set-password?token=abc')
+    await router.isReady()
+
+    const wrapper = mount(SetPasswordView, { global: { plugins: [router] } })
+    const items = () => wrapper.findAll('ul[aria-label="Passwortanforderungen"] li')
+    const input = wrapper.find('#newPassword')
+
+    // Anfangs alle grau
+    expect(items().every((li) => li.classes().includes('text-[var(--text-color-light)]'))).toBe(true)
+
+    // Teilweise erfuellt -> erfuellte gruen, Rest noch grau
+    await input.setValue('Test1234')
+    expect(items()[0]!.classes().includes('text-[var(--success-color)]/80')).toBe(true)
+    expect(items()[3]!.classes().includes('text-[var(--text-color-light)]')).toBe(true)
+
+    // Feld verlassen ohne Sonderzeichen -> fehlende Regel wird rot
+    await input.trigger('blur')
+    expect(items()[3]!.classes().includes('text-[var(--error-color)]/75')).toBe(true)
+
+    // Sonderzeichen ergaenzen -> alle gruen
+    await input.setValue('Test1234!')
+    expect(items().every((li) => li.classes().includes('text-[var(--success-color)]/80'))).toBe(true)
   })
 })

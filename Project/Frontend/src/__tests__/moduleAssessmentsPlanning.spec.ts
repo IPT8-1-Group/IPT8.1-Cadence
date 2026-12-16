@@ -27,7 +27,10 @@ it('zeigt und bearbeitet modulweite Kontrollen in der Grobplanung ohne Klassen',
     if (url.endsWith('/modules/1')) {
       if (options?.method === 'PATCH') Object.assign(module, JSON.parse(options.body as string))
       return new Response(JSON.stringify({ data: module }), { status: 200 })
+      return new Response(JSON.stringify({ data: module }), { status: 200 })
     }
+    if (url.endsWith('/courses')) return new Response('[]', { status: 200 })
+    throw new Error('Unerwartete API-Anfrage: ' + url)
     if (url.endsWith('/courses')) return new Response('[]', { status: 200 })
     throw new Error('Unerwartete API-Anfrage: ' + url)
   })
@@ -76,5 +79,6 @@ it('zeigt und bearbeitet modulweite Kontrollen in der Grobplanung ohne Klassen',
   expect(wrapper.text()).toContain('Neu')
   expect(wrapper.text()).not.toContain('Prüfung A')
   expect(wrapper.findComponent(UpdateModule).exists()).toBe(false)
+  expect(fetchMock.mock.calls.filter(([, o]) => o?.method === 'PATCH')).toHaveLength(1)
   expect(fetchMock.mock.calls.filter(([, o]) => o?.method === 'PATCH')).toHaveLength(1)
 })
