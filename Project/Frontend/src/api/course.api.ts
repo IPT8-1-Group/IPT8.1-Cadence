@@ -65,12 +65,3 @@ export function deleteCourseDayApi(courseId: number, dayId: number): Promise<voi
   return apiFetch(`/courses/${courseId}/days/${dayId}`, { method: 'DELETE' })
 }
 
-export function updateCourseAssessmentApi(
-  courseId: number,
-  assessment: string | null,
-): Promise<{ assessment: string | null }> {
-  return apiFetch(`/courses/${courseId}/assessment`, {
-    method: 'PUT',
-    body: JSON.stringify({ assessment }),
-  })
-}

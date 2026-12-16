@@ -12,8 +12,8 @@ import { useCourseStore } from '@/stores/courseStore.ts'
 import { useAuthStore } from '@/stores/authStore.ts'
 import PushInNotification from '@/components/ui/PushInNotification.vue'
 import { notification, showNotification, undoNotification } from '@/utils/notification'
-import { updateCourseAssessmentApi } from '@/api/course.api.ts'
-import type { ModuleDetail } from '@/types/module.ts'
+import UpdateModule from '@/components/modules/UpdateModule.vue'
+import type { ModuleDetail, UpdateModuleRequest } from '@/types/module.ts'
 import CreateCourse from '@/components/courses/CreateCourse.vue'
 import OutlineCoursePlan from '@/components/planning/OutlineCoursePlan.vue'
 import type { CreateCourseRequest, CourseScheduleRequest } from '@/types/course'
@@ -136,77 +136,37 @@ const moduleCourses = computed(() =>
     (course) => course.fk_module_id === Number(route.params.id),
   ),
 )
-const assessmentCourseId = ref<number | null>(null)
-const assessmentCourse = computed(() =>
-  moduleCourses.value.find((course) => course.id === assessmentCourseId.value),
-)
-const editingAssessment = ref(false)
-const assessmentDraft = ref('')
-const assessmentInput = ref<HTMLInputElement | null>(null)
-const assessmentBusy = ref(false)
-const assessmentError = ref('')
-let assessmentRequest = 0
-
+const selectedCourseId = ref<number | null>(null)
 watch(
   moduleCourses,
   (courses) => {
-    if (!courses.some((course) => course.id === assessmentCourseId.value)) {
-      assessmentCourseId.value = courses[0]?.id ?? null
+    if (!courses.some((course) => course.id === selectedCourseId.value)) {
+      selectedCourseId.value = courses[0]?.id ?? null
     }
   },
   { immediate: true },
 )
 
-watch(assessmentCourse, () => {
-  assessmentRequest++
-  editingAssessment.value = false
-  assessmentBusy.value = false
-  assessmentError.value = ''
-})
-watch(assessmentInput, (input) => input?.focus())
-
-function editAssessment() {
-  if (!assessmentCourse.value || assessmentBusy.value) return
-  assessmentDraft.value = assessmentCourse.value.assessment ?? ''
-  assessmentError.value = ''
-  editingAssessment.value = true
-}
-
-function cancelAssessment() {
-  if (assessmentBusy.value) return
-  editingAssessment.value = false
-  assessmentError.value = ''
-}
-
-async function saveAssessment() {
-  const course = assessmentCourse.value
-  if (!course || assessmentBusy.value || assessmentDraft.value.trim().length > 100) return
-  const previousAssessment = course.assessment ?? null
-  const currentUser = authStore.user?.id
-  const request = ++assessmentRequest
-  assessmentBusy.value = true
-  assessmentError.value = ''
+const moduleEditOpen = ref(false)
+const moduleEditSaving = ref(false)
+const moduleEditError = ref<string | null>(null)
+async function saveModule(update: UpdateModuleRequest) {
+  if (!moduleData.value || moduleEditSaving.value) return
+  const id = moduleData.value.id
+  moduleEditSaving.value = true
+  moduleEditError.value = null
   try {
-    const result = await updateCourseAssessmentApi(course.id, assessmentDraft.value.trim() || null)
-    if (request !== assessmentRequest) return
-    course.assessment = result.assessment
-    editingAssessment.value = false
-    if (!result.assessment && previousAssessment) {
-      showNotification('Kurskontrolle entfernt.', async () => {
-        if (authStore.user?.id !== currentUser) throw new Error('Die Sitzung hat sich geändert.')
-        const restored = await updateCourseAssessmentApi(course.id, previousAssessment)
-        course.assessment = restored.assessment
-        showNotification('Kurskontrolle wiederhergestellt.')
-      })
-    } else showNotification('Kurskontrolle gespeichert.')
-  } catch (error) {
-    if (request === assessmentRequest) {
-      assessmentError.value =
-        error instanceof Error ? error.message : 'Kurskontrolle konnte nicht gespeichert werden.'
-      showNotification(assessmentError.value)
+    const data = await moduleStore.patchModule(id, update)
+    if (moduleData.value?.id !== id) return
+    if (!data) {
+      moduleEditError.value = moduleStore.error ?? 'Modul konnte nicht gespeichert werden.'
+      return
     }
+    moduleData.value = { ...moduleData.value, ...data }
+    moduleEditOpen.value = false
+    showNotification('Moduldaten gespeichert.')
   } finally {
-    if (request === assessmentRequest) assessmentBusy.value = false
+    moduleEditSaving.value = false
   }
 }
 
@@ -223,7 +183,7 @@ const createdCourseId = ref<number | null>(null)
 const planningRef = ref<{ addUnassignedTopic: () => void } | null>(null)
 function addTopicToTray() {
   if (!moduleData.value || !planningRef.value) return
-  if (planningLocked.value || assessmentBusy.value || editingAssessment.value || createBusy.value)
+  if (planningLocked.value || moduleEditSaving.value || moduleEditOpen.value || createBusy.value)
     return
   planningRef.value.addUnassignedTopic()
 }
@@ -260,6 +220,8 @@ async function loadPage() {
 watch(
   () => route.params.id,
   () => {
+    moduleEditOpen.value = false
+    moduleEditError.value = null
     moduleData.value = null
     planningWeek.value = null
     planningLocked.value = false
@@ -275,8 +237,8 @@ function openCreateCourse() {
   if (
     !moduleData.value ||
     planningLocked.value ||
-    assessmentBusy.value ||
-    editingAssessment.value ||
+    moduleEditSaving.value ||
+    moduleEditOpen.value ||
     createBusy.value
   )
     return
@@ -318,16 +280,12 @@ async function sendCreateCourse(data: CreateCourseRequest, schedule?: CourseSche
       createdCourseId.value = course.id
       courseStore.coursesData = [...(courseStore.coursesData ?? []), course]
     }
-    await initializeCourseSchedule(
-      createdCourseId.value,
-      data.dayCount ?? 1,
-      schedule,
-    )
+    await initializeCourseSchedule(createdCourseId.value, data.dayCount ?? 1, schedule)
     if (request !== pageRequest) return
     const courses = await courseStore.getCourses()
     if (!courses) throw new Error(courseStore.error ?? 'Klassen konnten nicht neu geladen werden.')
     if (request !== pageRequest) return
-    assessmentCourseId.value = createdCourseId.value
+    selectedCourseId.value = createdCourseId.value
     planningWeek.value = weekStart(schedule.firstDate)
     planningVersion.value++
     isCreateCoursesVisible.value = false
@@ -348,6 +306,23 @@ async function sendCreateCourse(data: CreateCourseRequest, schedule?: CourseSche
 </script>
 
 <template>
+  <UpdateModule
+    v-if="moduleEditOpen && moduleData"
+    :key="moduleData.id"
+    :code="moduleData.code"
+    :title="moduleData.title"
+    :description="moduleData.description"
+    :learning-objectives="moduleData.learningObjectives"
+    :external-url="moduleData.externalUrl"
+    :assessments="moduleData.assessments"
+    :saving="moduleEditSaving"
+    @close="moduleEditOpen = false"
+    @update="saveModule"
+  >
+    <p v-if="moduleEditError" role="alert" class="text-sm text-[var(--error-color)]">
+      {{ moduleEditError }}
+    </p>
+  </UpdateModule>
   <AppNavbar></AppNavbar>
 
   <SectionComp>
@@ -519,92 +494,58 @@ async function sendCreateCourse(data: CreateCourseRequest, schedule?: CourseSche
 
           <div class="grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-0 w-full">
             <span class="col-span-1 w-fit font-semibold text-[var(--text-color-light)]">Modul</span>
-            <RouterLink
+            <div
               v-if="moduleData"
-              :to="`/moduledetail/${moduleData.id}`"
               class="hover:text-[var(--text-color)] transition duration-75 text-[var(--text-color-light)] cursor-pointer sm:col-span-2 flex gap-2 items-center"
             >
               <div class="px-0 sm:px-2 py-1 w-fit flex gap-2">
-                <p class="font-semibold">
+                <a target="_blank" :href="moduleData.externalUrl ?? '#'" class="font-semibold">
                   <span
                     class="select-none h-fit w-fit text-xs font-bold bg-gray-100 rounded-sm px-2 py-1 mr-1 mb-1"
                   >
                     {{ moduleData.code }}
                   </span>
                   {{ moduleData.title }}
-                </p>
+                </a>
               </div>
               <Svg class="text-sm shrink-0">
                 <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
               </Svg>
-            </RouterLink>
+            </div>
           </div>
 
           <Divider color="var(--border-color)" class="my-3"></Divider>
 
           <div class="grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-0 w-full">
-            <span class="col-span-1 w-fit font-semibold text-[var(--text-color-light)]"
-              >Kurskontrolle</span
-            >
-            <div
-              class="hover:text-[var(--text-color)] transition duration-75 text-[var(--text-color-light)] sm:col-span-2 flex flex-col gap-2 items-start min-w-0"
-            >
-              <button
-                v-if="!editingAssessment"
-                type="button"
-                :disabled="!assessmentCourse || planningLocked || isCreateCoursesVisible"
-                :title="
-                  assessmentCourse ? 'Kurskontrolle bearbeiten' : 'Zuerst eine Klasse hinzufügen'
-                "
-                @click="editAssessment"
-                class="cursor-pointer border border-[var(--border-color)] rounded-lg text-sm font-semibold px-2 py-1 w-fit max-w-full flex items-center gap-1 disabled:cursor-default disabled:opacity-40"
+            <span class="font-semibold text-[var(--text-color-light)]">Kurskontrollen</span>
+            <div class="sm:col-span-2 min-w-0 flex w-full justify-between items-start">
+              <ul
+                v-if="moduleData?.assessments?.length"
+                class="list-disc pl-5 space-y-1 text-sm break-words"
               >
-                <Svg class="shrink-0">
-                  <i class="fa-regular fa-file" aria-hidden="true"></i>
-                </Svg>
-                <span class="text-[var(--text-color)] text-left break-words">{{
-                  assessmentCourse?.assessment || 'Kurskontrolle erfassen'
-                }}</span>
-              </button>
-              <form
-                v-else
-                class="w-full min-w-0"
-                @submit.prevent="saveAssessment"
-                @keydown.esc.prevent="cancelAssessment"
-              >
-                <label class="grid gap-1 text-sm">
-                  Bezeichnung
-                  <input
-                    ref="assessmentInput"
-                    v-model="assessmentDraft"
-                    type="text"
-                    maxlength="100"
-                    :disabled="assessmentBusy || planningLocked || isCreateCoursesVisible"
-                    placeholder="z. B. Theoretische Prüfung"
-                    class="min-w-0 w-full rounded-lg border border-[var(--border-color)] bg-[var(--surface-color)] px-2 py-1 text-[var(--text-color)]"
-                  />
-                </label>
-                <div class="mt-2 flex flex-wrap gap-2 text-sm">
-                  <button
-                    type="submit"
-                    :disabled="assessmentBusy || planningLocked || isCreateCoursesVisible"
-                    class="cursor-pointer rounded-lg border border-[var(--border-color)] bg-[var(--background-color)] px-2 py-1 disabled:opacity-40"
-                  >
-                    {{ assessmentBusy ? 'Wird gespeichert …' : 'Speichern' }}
-                  </button>
-                  <button
-                    type="button"
-                    :disabled="assessmentBusy || planningLocked || isCreateCoursesVisible"
-                    class="cursor-pointer rounded-lg border border-[var(--border-color)] px-2 py-1 disabled:opacity-40"
-                    @click="cancelAssessment"
-                  >
-                    Abbrechen
-                  </button>
-                </div>
-              </form>
-              <p v-if="assessmentError" role="alert" class="text-sm text-[var(--error-color)]">
-                {{ assessmentError }}
+                <li
+                  class="border border-[var(--border-color)] rounded-lg px-2 py-1"
+                  v-for="(assessment, i) in moduleData.assessments"
+                  :key="i"
+                >
+                  {{ assessment }}
+                </li>
+              </ul>
+              <p v-else class="text-sm text-[var(--text-color-light)]">
+                Keine Kurskontrollen erfasst.
               </p>
+              <button
+                type="button"
+                :disabled="
+                  !moduleData || planningLocked || isCreateCoursesVisible || moduleEditSaving
+                "
+                @click="((moduleEditError = null), (moduleEditOpen = true))"
+                class="cursor-pointer rounded-lg border border-[var(--border-color)] px-2 py-1 text-sm disabled:opacity-40"
+              >
+                <Svg class="min-w-[25px] min-h-[25px]">
+                  <i class="fa-solid fa-pen"></i>
+                </Svg>
+              </button>
             </div>
           </div>
         </div>
@@ -615,19 +556,18 @@ async function sendCreateCourse(data: CreateCourseRequest, schedule?: CourseSche
           <OutlineCoursePlan
             ref="planningRef"
             v-if="moduleData && !pageLoading"
-            :key="`${moduleData.id}:${assessmentCourseId}:${planningVersion}`"
+            :key="`${moduleData.id}:${selectedCourseId}:${planningVersion}`"
             v-model:week="planningWeek"
-            :course-id="assessmentCourseId ?? undefined"
+            :course-id="selectedCourseId ?? undefined"
             :module="moduleData"
             :courses="moduleCourses"
             :selected-weekdays="selectedWeekdays"
             planning-only
-            :disabled="isCreateCoursesVisible || assessmentBusy || editingAssessment"
+            :disabled="isCreateCoursesVisible || moduleEditSaving || moduleEditOpen"
             @busy="planningLocked = $event"
             @day-count="planningDayCount = $event"
             @add-class="openCreateCourse"
           />
-
         </div>
       </div>
 
@@ -635,11 +575,7 @@ async function sendCreateCourse(data: CreateCourseRequest, schedule?: CourseSche
         <button
           @click="addTopicToTray"
           :disabled="
-            !moduleData ||
-            planningLocked ||
-            assessmentBusy ||
-            editingAssessment ||
-            createBusy
+            !moduleData || planningLocked || moduleEditSaving || moduleEditOpen || createBusy
           "
           type="button"
           class="disabled:opacity-40 shadow-lg lift-hover w-full max-w-[500px] mt-5 cursor-pointer flex items-center justify-center gap-2 bg-[var(--primary-color)] rounded-lg text-sm text-[var(--text-color-white)] px-3 py-2"

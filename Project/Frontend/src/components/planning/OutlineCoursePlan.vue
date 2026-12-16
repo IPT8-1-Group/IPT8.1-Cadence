@@ -9,7 +9,6 @@ import {
   deleteCourseDayApi,
   getCourseDaysApi,
   updateCourseDayApi,
-  updateCourseAssessmentApi,
 } from '@/api/course.api'
 import {
   createGrobplanungApi,
@@ -72,7 +71,6 @@ type Editor =
       courseId: number
       logicalDayIndex: number | null
     }
-  | { kind: 'assessment'; value: string }
 
 const moduleOutlines = ref<Grobplanung[]>([])
 const storedPlans = shallowRef(new Map<number, OutlineClassPlan>())
@@ -102,7 +100,6 @@ let active = true
 onBeforeUnmount(() => {
   active = false
 })
-const assessment = ref<string | null>(null)
 const editor = ref<Editor | null>(null)
 const editingClass = computed(() => {
   const form = editor.value
@@ -117,7 +114,7 @@ const editorTitle = computed(() => {
   if (form?.kind === 'day')
     return form.id === null ? 'Kurstag hinzufügen' : 'Kurstag bearbeiten - ' + editingClass.value
   if (form?.kind === 'topic') return form.id === null ? 'Kurs hinzufügen' : 'Thema bearbeiten'
-  return 'Kurskontrolle bearbeiten'
+  return 'Planung bearbeiten'
 })
 const busy = ref(false)
 const loadError = ref('')
@@ -222,8 +219,6 @@ async function refresh() {
   moduleOutlines.value = outlines
   const result = new Map<number, OutlineClassPlan>(results)
   storedPlans.value = result
-  assessment.value =
-    props.courses.find((course) => course.id === props.courseId)?.assessment ?? null
 
   if (!week.value) {
     const dates = Array.from(result.values()).flatMap((plan) =>
@@ -389,11 +384,6 @@ function submit() {
           : updateGrobplanungApi(id, data),
       'Thema gespeichert.',
     )
-  } else if (form.kind === 'assessment') {
-    void save(
-      () => updateCourseAssessmentApi(props.courseId!, form.value.trim() || null),
-      'Kurskontrolle gespeichert.',
-    )
   }
 }
 
@@ -557,17 +547,11 @@ const button =
       </div>
       <Divider color="var(--border-color)" class="my-3" />
       <div class="grid grid-cols-1 items-center gap-2 sm:grid-cols-3">
-        <span class="font-semibold text-[var(--text-color-light)]">Kurskontrolle</span>
-        <button
-          type="button"
-          :class="button"
-          :disabled="locked"
-          class="flex items-center gap-1 text-left sm:col-span-2"
-          @click="openEditor({ kind: 'assessment', value: assessment ?? '' })"
-        >
-          <Svg><i class="fa-regular fa-file"></i></Svg>
-          {{ assessment || 'Kurskontrolle erfassen' }}
-        </button>
+        <span class="font-semibold text-[var(--text-color-light)]">Kurskontrollen</span>
+        <ul v-if="module.assessments?.length" class="sm:col-span-2 list-disc pl-5 text-sm break-words">
+          <li v-for="(assessment, i) in module.assessments" :key="i">{{ assessment }}</li>
+        </ul>
+        <span v-else class="sm:col-span-2 text-sm text-[var(--text-color-light)]">Keine Kurskontrollen erfasst.</span>
       </div>
     </section>
 
@@ -631,15 +615,7 @@ const button =
               <textarea v-model="editor.desc" rows="2" maxlength="255" :class="field" />
             </label>
           </div>
-          <label v-else-if="editor.kind === 'assessment'" class="grid max-w-lg gap-1 text-sm">
-            Bezeichnung
-            <input
-              v-model="editor.value"
-              maxlength="100"
-              placeholder="z. B. Theoretische Prüfung"
-              :class="field"
-            />
-          </label>
+
         </fieldset>
         <template #actions>
           <button
