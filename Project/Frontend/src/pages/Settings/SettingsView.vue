@@ -3,6 +3,9 @@ import { ref, onMounted, onUnmounted } from 'vue'
 import AppNavbar from '@/components/layout/AppNavbar.vue'
 import AuthNavbar from '@/components/layout/AuthNavbar.vue'
 import SectionComp from '@/components/ui/SectionComp.vue'
+import lightPreview from '@/assets/images/light.svg'
+import darkPreview from '@/assets/images/dark.svg'
+import systemPreview from '@/assets/images/system.svg'
 import Svg from '@/components/ui/Svg.vue'
 import { applyThemePreference, getThemePreference, type ThemePreference } from '@/utils/theme.ts'
 import { useAuthStore } from '@/stores/authStore.ts'
@@ -117,58 +120,27 @@ onUnmounted(() => {
   window.removeEventListener('resize', updateActiveSection)
 })
 
-const GOLD = '#E4A51F'
-
-const palettes = {
-  light: {
-    page: '#F1F1F4',
-    bar: '#FFFFFF',
-    pill: '#1B2A4A',
-    dash: '#E2DED3',
-    card: '#FFFFFF',
-    border: '#E5E0D2',
-    line: '#4A5C82',
-    muted: '#E2DED3',
-  },
-  dark: {
-    page: '#0E1527',
-    bar: '#172036',
-    pill: '#FFFFFF',
-    dash: '#3A4668',
-    card: '#172036',
-    border: '#2A3552',
-    line: '#8C9CC0',
-    muted: '#2E3A5A',
-  },
-}
-
 const themes = [
   {
     id: 'light',
     label: 'Hell',
     description: 'Helle Benutzeroberfläche.',
     icon: 'fa-regular fa-sun',
-    system: false,
-    layers: [{ p: palettes.light, clip: undefined as string | undefined }],
+    preview: lightPreview,
   },
   {
     id: 'dark',
     label: 'Dunkel',
     description: 'Dunkle Benutzeroberfläche.',
     icon: 'fa-regular fa-moon',
-    system: false,
-    layers: [{ p: palettes.dark, clip: undefined as string | undefined }],
+    preview: darkPreview,
   },
   {
     id: 'system',
     label: 'System',
     description: 'Passt sich am System an.',
     icon: 'fa-solid fa-desktop',
-    system: true,
-    layers: [
-      { p: palettes.light, clip: undefined as string | undefined },
-      { p: palettes.dark, clip: 'polygon(62% 0, 100% 0, 100% 100%, 38% 100%)' },
-    ],
+    preview: systemPreview,
   },
 ] as const
 
@@ -542,97 +514,13 @@ function selectTheme(theme: ThemePreference) {
               >
                 <!-- Theme preview -->
                 <div class="relative w-full">
-                  <div
-                    class="relative aspect-[8/5] w-full overflow-hidden rounded-lg border border-[var(--border-color)]"
-                    aria-hidden="true"
-                  >
-                    <div
-                      v-for="(layer, i) in t.layers"
-                      :key="i"
-                      class="absolute inset-0 flex flex-col"
-                      :style="{
-                        background: layer.p.page,
-                        clipPath: layer.clip,
-                      }"
-                    >
-                      <div
-                        class="flex h-[16%] items-center gap-2 px-3"
-                        :style="{ background: layer.p.bar }"
-                      >
-                        <span
-                          class="h-1.5 w-5 rounded-full"
-                          :style="{ background: layer.p.pill }"
-                        ></span>
-                        <span
-                          class="h-1 w-4 rounded-full"
-                          :style="{ background: layer.p.dash }"
-                        ></span>
-                        <span
-                          class="h-1 w-4 rounded-full"
-                          :style="{ background: layer.p.dash }"
-                        ></span>
-                      </div>
-
-                      <div class="flex flex-1 gap-3 p-3">
-                        <div class="flex w-[20%] flex-col gap-2">
-                          <span class="h-2 rounded-sm" :style="{ background: GOLD }"></span>
-                          <span
-                            class="h-2 rounded-sm"
-                            :style="{ background: layer.p.muted }"
-                          ></span>
-                          <span
-                            class="h-2 rounded-sm"
-                            :style="{ background: layer.p.muted }"
-                          ></span>
-                        </div>
-
-                        <div class="flex flex-1 flex-col gap-2">
-                          <div
-                            class="flex-[2] rounded-md border p-2"
-                            :style="{
-                              background: layer.p.card,
-                              borderColor: layer.p.border,
-                            }"
-                          >
-                            <span
-                              class="block h-1.5 w-1/2 rounded-full"
-                              :style="{ background: layer.p.line }"
-                            ></span>
-                          </div>
-
-                          <div
-                            class="flex-1 rounded-md border p-2"
-                            :style="{
-                              background: layer.p.card,
-                              borderColor: layer.p.border,
-                            }"
-                          >
-                            <span
-                              class="block h-1 w-1/3 rounded-full"
-                              :style="{ background: layer.p.line }"
-                            ></span>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    <svg
-                      v-if="t.system"
-                      class="pointer-events-none absolute inset-0 h-full w-full"
-                      viewBox="0 0 100 100"
-                      preserveAspectRatio="none"
-                    >
-                      <line
-                        x1="62"
-                        y1="0"
-                        x2="38"
-                        y2="100"
-                        :stroke="GOLD"
-                        stroke-width="1.5"
-                        vector-effect="non-scaling-stroke"
-                      />
-                    </svg>
-                  </div>
+                  <img
+                    :src="t.preview"
+                    alt=""
+                    width="174"
+                    height="108"
+                    class="h-auto w-full rounded-lg"
+                  />
 
                   <span
                     v-if="selectedTheme === t.id"
