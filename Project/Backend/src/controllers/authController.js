@@ -17,7 +17,7 @@ async function register(req, res) {
       res,
       400,
       'INVALID_PASSWORD',
-      'Das Passwort muss mindestens 8 Zeichen lang sein und Buchstaben und auch Zahlen enthalten.',
+      'Das Passwort muss mindestens 8 Zeichen, einen Buchstaben, eine Zahl und ein Sonderzeichen enthalten.',
     );
   }
 
@@ -75,7 +75,7 @@ async function setPassword(req, res) {
       res,
       400,
       'INVALID_PASSWORD',
-      'Das Passwort muss midestein 8 Zeichen lang sein und Buchstaben sowie Zahlen enthalten.',
+      'Das Passwort muss mindestens 8 Zeichen, einen Buchstaben, eine Zahl und ein Sonderzeichen enthalten.',
     );
   }
 
@@ -99,7 +99,7 @@ async function changePassword(req, res) {
       res,
       400,
       'INVALID_PASSWORD',
-      'Das neue Passwort muss mindestens 8 Zeichen lang sein und Buchstaben sowie Zahlen enthalten.',
+      'Das neue Passwort muss mindestens 8 Zeichen, einen Buchstaben, eine Zahl und ein Sonderzeichen enthalten.',
     );
   }
 // ich bin mir nicht sicher ob ich das noch umendern muss
