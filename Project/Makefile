@@ -1,5 +1,4 @@
-.PHONY: b bh u s d dv r rh test test-backend test-db
-.PHONY: b bh u s d dv r rh test lint e2e
+.PHONY: b bh u s d dv r rh test test-frontend test-backend test-db lint e2e
 
 # build
 b: test
@@ -31,20 +30,17 @@ r: dv b
 # restart hidden
 rh: dv bh 
 
+# frontend tests
+test-frontend: lint
+	docker compose run --rm --no-deps frontend npm run test:unit -- --run
+
 test-backend:
 	docker compose run --rm backend npm test
 
 test-db:
 	docker compose exec -T db sh -c 'mariadb -u "$$MARIADB_USER" -p"$$MARIADB_PASSWORD" "$$MARIADB_DATABASE"' < Database/test.sql
 
-test: test-backend test-db
-
-	
-rh: dv bh
-
-# frontend tests
-test:
-	docker compose run --rm --no-deps frontend npm run test:unit -- --run
+test: test-backend test-frontend test-db
 
 # frontend lint
 lint:
