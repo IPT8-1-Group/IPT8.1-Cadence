@@ -3,7 +3,6 @@ export type Course = {
   title: string
   desc: string | null
   fk_module_id: number
-  assessment?: string | null
 }
 
 export type UpdateCourseRequest = {

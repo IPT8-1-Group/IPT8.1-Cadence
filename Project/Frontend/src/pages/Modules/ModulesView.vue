@@ -10,7 +10,7 @@ import type {
   CreateModuleRequestALearningObj,
   Module,
   ModuleListResponse,
-  PatchModuleRequest,
+  UpdateModuleRequest,
 } from '@/types/module.ts'
 import ModuleEditMenu from '@/components/modules/ModuleEditMenu.vue'
 import ModuleOptionsMenu from '@/components/modules/ModuleOptionsMenu.vue'
@@ -118,7 +118,7 @@ function switchUpdateModule() {
   updateModuleError.value = null
 }
 
-async function onUpdateModule(module: PatchModuleRequest) {
+async function onUpdateModule(module: UpdateModuleRequest) {
   if (updateModuleIsSaving.value) return
   if (!selectedModule.value) return (updateModuleError.value = 'Keine Modul ID gesetzt.')
   updateModuleError.value = null
@@ -265,6 +265,8 @@ async function onDeleteModule(id: number) {
         :title="selectedModule.title"
         :description="selectedModule.description"
         :learning-objectives="selectedModule.learningObjectives"
+        :external-url="selectedModule.externalUrl"
+        :assessments="selectedModule.assessments"
         :saving="updateModuleIsSaving"
         @close="switchUpdateModule"
         @update="onUpdateModule"
