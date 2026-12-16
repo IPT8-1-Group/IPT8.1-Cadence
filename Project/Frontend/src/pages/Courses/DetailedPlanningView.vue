@@ -81,8 +81,7 @@ async function loadOutlinePlans() {
 }
 
 function updateFromStorage(event: StorageEvent) {
-  if (event.key === null || event.key === settingsKey.value)
-    readOutlineSettings()
+  if (event.key === null || event.key === settingsKey.value) readOutlineSettings()
 }
 function refreshOutline() {
   readOutlineSettings()
@@ -148,7 +147,16 @@ watch(
         <p v-else-if="error" role="alert" class="text-[var(--error-color)]">
           {{ error }} <button type="button" class="underline" @click="retry++">Erneut laden</button>
         </p>
-        <p v-else>Für dieses Modul ist noch kein Kurs vorhanden.</p>
+        <p
+          v-else
+          class="flex justify-center items-center gap-3 px-4 py-3 bg-[var(--surface-color)] rounded-xl border border-[var(--border-color)] shadow-lg w-full"
+        >
+          <Svg>
+            <i class="fa-solid fa-x"></i>
+          </Svg>
+          Für dieses Modul ist noch kein Kurs vorhanden. Erstelle Kurse in der Grobplanung um hier
+          weiterzufahren.
+        </p>
       </div>
     </template>
     <CourseDayPlan

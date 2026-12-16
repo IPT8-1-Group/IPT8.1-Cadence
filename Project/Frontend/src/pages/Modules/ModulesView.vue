@@ -166,6 +166,9 @@ async function onCreateModule(value: CreateModuleRequestALearningObj) {
   if (data?.id === null || data?.id === undefined)
     return (createModuleError.value = moduleStore.error)
 
+  await moduleStore.getModules()
+  moduleData.value = moduleStore.modulesData
+
   const learningObjectives = value.learningObjectives
     .map((text) => text.trim())
     .filter((text) => text.length > 0)

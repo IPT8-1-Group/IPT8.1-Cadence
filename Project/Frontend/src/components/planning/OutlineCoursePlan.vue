@@ -115,7 +115,7 @@ const editingClass = computed(() => {
 const editorTitle = computed(() => {
   const form = editor.value
   if (form?.kind === 'day')
-    return form.id === null ? 'Kurstag hinzufügen' : 'Kurstag bearbeiten · ' + editingClass.value
+    return form.id === null ? 'Kurstag hinzufügen' : 'Kurstag bearbeiten - ' + editingClass.value
   if (form?.kind === 'topic') return form.id === null ? 'Kurs hinzufügen' : 'Thema bearbeiten'
   return 'Kurskontrolle bearbeiten'
 })
@@ -603,13 +603,9 @@ const button =
         @close="closeEditor"
       >
         <fieldset :disabled="busy" class="min-w-0">
-          <p v-if="actionError" role="alert" class="mb-2 text-sm text-[var(--error-color)]">
-            {{ actionError }}
-          </p>
-
           <div v-if="editor.kind === 'day'" class="flex flex-wrap gap-3">
             <label class="grid gap-1 text-sm">
-              Datum (optional)
+              Datum
               <input v-model="editor.fields.date" type="date" max="2038-01-19" :class="field" />
             </label>
             <label class="grid gap-1 text-sm"
@@ -667,6 +663,10 @@ const button =
             Thema löschen
           </button>
         </template>
+
+        <p v-if="actionError" role="alert" class="mb-2 text-sm text-[var(--error-color)]">
+          {{ actionError }}
+        </p>
       </PopUpLayout>
 
       <p v-if="courses.length && !days.length" class="mt-3 text-sm text-[var(--text-color-light)]">
