@@ -7,7 +7,7 @@ CREATE TEMPORARY TABLE test_results (
     id     INT AUTO_INCREMENT PRIMARY KEY,
     name   VARCHAR(150) NOT NULL,
     result VARCHAR(10)  NOT NULL,
-    detail VARCHAR(100) NULL
+    detail VARCHAR(2048) NULL
 ) ENGINE = MEMORY;
 
 -- ===============================================================
@@ -188,115 +188,215 @@ BEGIN
     BEGIN
         DECLARE expected BOOL DEFAULT FALSE;
         DECLARE other BOOL DEFAULT FALSE;
+        DECLARE error_number INT;
+        DECLARE error_state CHAR(5);
+        DECLARE error_message TEXT;
         DECLARE CONTINUE HANDLER FOR 1062 SET expected = TRUE;
-        DECLARE CONTINUE HANDLER FOR SQLEXCEPTION SET other = TRUE;
+        DECLARE CONTINUE HANDLER FOR SQLEXCEPTION
+        BEGIN
+            GET DIAGNOSTICS CONDITION 1
+                error_number = MYSQL_ERRNO,
+                error_state = RETURNED_SQLSTATE,
+                error_message = MESSAGE_TEXT;
+            SET other = TRUE;
+        END;
         INSERT INTO `User` (email, password_hash, `role`)
         VALUES (test_email, SHA2(UUID(), 256), 'user');
         INSERT INTO test_results (name, result, detail)
         VALUES ('UNIQUE: doppelte E-Mail wird abgelehnt (1062)',
                 IF(expected AND NOT other, 'PASS', 'FAIL'),
-                IF(other, 'anderer Fehler als erwartet', NULL));
+                IF(other, CONCAT('SQL ', error_number, ' [', error_state, ']: ', error_message),
+                   IF(expected, NULL, 'Der erwartete SQL-Fehler blieb aus.')));
     END;
 
     BEGIN
         DECLARE expected BOOL DEFAULT FALSE;
         DECLARE other BOOL DEFAULT FALSE;
+        DECLARE error_number INT;
+        DECLARE error_state CHAR(5);
+        DECLARE error_message TEXT;
         DECLARE CONTINUE HANDLER FOR 1062 SET expected = TRUE;
-        DECLARE CONTINUE HANDLER FOR SQLEXCEPTION SET other = TRUE;
+        DECLARE CONTINUE HANDLER FOR SQLEXCEPTION
+        BEGIN
+            GET DIAGNOSTICS CONDITION 1
+                error_number = MYSQL_ERRNO,
+                error_state = RETURNED_SQLSTATE,
+                error_message = MESSAGE_TEXT;
+            SET other = TRUE;
+        END;
         INSERT INTO Module (title, code) VALUES ('Doppelt', test_code);
         INSERT INTO test_results (name, result, detail)
         VALUES ('UNIQUE: doppelter Modulcode wird abgelehnt (1062)',
                 IF(expected AND NOT other, 'PASS', 'FAIL'),
-                IF(other, 'anderer Fehler als erwartet', NULL));
+                IF(other, CONCAT('SQL ', error_number, ' [', error_state, ']: ', error_message),
+                   IF(expected, NULL, 'Der erwartete SQL-Fehler blieb aus.')));
     END;
 
     BEGIN
         DECLARE expected BOOL DEFAULT FALSE;
         DECLARE other BOOL DEFAULT FALSE;
+        DECLARE error_number INT;
+        DECLARE error_state CHAR(5);
+        DECLARE error_message TEXT;
         DECLARE CONTINUE HANDLER FOR 1048 SET expected = TRUE;
-        DECLARE CONTINUE HANDLER FOR SQLEXCEPTION SET other = TRUE;
+        DECLARE CONTINUE HANDLER FOR SQLEXCEPTION
+        BEGIN
+            GET DIAGNOSTICS CONDITION 1
+                error_number = MYSQL_ERRNO,
+                error_state = RETURNED_SQLSTATE,
+                error_message = MESSAGE_TEXT;
+            SET other = TRUE;
+        END;
         INSERT INTO Module (title, code) VALUES (NULL, CONCAT(test_code, 'N'));
         INSERT INTO test_results (name, result, detail)
         VALUES ('NOT NULL: Modul ohne Titel wird abgelehnt (1048)',
                 IF(expected AND NOT other, 'PASS', 'FAIL'),
-                IF(other, 'anderer Fehler als erwartet', NULL));
+                IF(other, CONCAT('SQL ', error_number, ' [', error_state, ']: ', error_message),
+                   IF(expected, NULL, 'Der erwartete SQL-Fehler blieb aus.')));
     END;
 
     BEGIN
         DECLARE expected BOOL DEFAULT FALSE;
         DECLARE other BOOL DEFAULT FALSE;
+        DECLARE error_number INT;
+        DECLARE error_state CHAR(5);
+        DECLARE error_message TEXT;
         DECLARE CONTINUE HANDLER FOR 1452 SET expected = TRUE;
-        DECLARE CONTINUE HANDLER FOR SQLEXCEPTION SET other = TRUE;
+        DECLARE CONTINUE HANDLER FOR SQLEXCEPTION
+        BEGIN
+            GET DIAGNOSTICS CONDITION 1
+                error_number = MYSQL_ERRNO,
+                error_state = RETURNED_SQLSTATE,
+                error_message = MESSAGE_TEXT;
+            SET other = TRUE;
+        END;
         INSERT INTO Course (title, fk_module_id) VALUES ('Ohne Modul', missing_module);
         INSERT INTO test_results (name, result, detail)
         VALUES ('FK: Kurs mit unbekanntem Modul wird abgelehnt (1452)',
                 IF(expected AND NOT other, 'PASS', 'FAIL'),
-                IF(other, 'anderer Fehler als erwartet', NULL));
+                IF(other, CONCAT('SQL ', error_number, ' [', error_state, ']: ', error_message),
+                   IF(expected, NULL, 'Der erwartete SQL-Fehler blieb aus.')));
     END;
 
     BEGIN
         DECLARE expected BOOL DEFAULT FALSE;
         DECLARE other BOOL DEFAULT FALSE;
+        DECLARE error_number INT;
+        DECLARE error_state CHAR(5);
+        DECLARE error_message TEXT;
         DECLARE CONTINUE HANDLER FOR 1452 SET expected = TRUE;
-        DECLARE CONTINUE HANDLER FOR SQLEXCEPTION SET other = TRUE;
+        DECLARE CONTINUE HANDLER FOR SQLEXCEPTION
+        BEGIN
+            GET DIAGNOSTICS CONDITION 1
+                error_number = MYSQL_ERRNO,
+                error_state = RETURNED_SQLSTATE,
+                error_message = MESSAGE_TEXT;
+            SET other = TRUE;
+        END;
         INSERT INTO OutlinePlanning (title, fk_module, day_index, position)
         VALUES ('Ohne Modul', missing_module, 0, 0);
         INSERT INTO test_results (name, result, detail)
         VALUES ('FK: Grobplanung mit unbekanntem Modul wird abgelehnt (1452)',
                 IF(expected AND NOT other, 'PASS', 'FAIL'),
-                IF(other, 'anderer Fehler als erwartet', NULL));
+                IF(other, CONCAT('SQL ', error_number, ' [', error_state, ']: ', error_message),
+                   IF(expected, NULL, 'Der erwartete SQL-Fehler blieb aus.')));
     END;
 
     BEGIN
         DECLARE expected BOOL DEFAULT FALSE;
         DECLARE other BOOL DEFAULT FALSE;
+        DECLARE error_number INT;
+        DECLARE error_state CHAR(5);
+        DECLARE error_message TEXT;
         DECLARE CONTINUE HANDLER FOR 1452 SET expected = TRUE;
-        DECLARE CONTINUE HANDLER FOR SQLEXCEPTION SET other = TRUE;
+        DECLARE CONTINUE HANDLER FOR SQLEXCEPTION
+        BEGIN
+            GET DIAGNOSTICS CONDITION 1
+                error_number = MYSQL_ERRNO,
+                error_state = RETURNED_SQLSTATE,
+                error_message = MESSAGE_TEXT;
+            SET other = TRUE;
+        END;
         INSERT INTO Token (public_key, expires_at, fk_user_id)
         VALUES ('test', NOW() + INTERVAL 1 DAY, missing_user);
         INSERT INTO test_results (name, result, detail)
         VALUES ('FK: Token mit unbekanntem User wird abgelehnt (1452)',
                 IF(expected AND NOT other, 'PASS', 'FAIL'),
-                IF(other, 'anderer Fehler als erwartet', NULL));
+                IF(other, CONCAT('SQL ', error_number, ' [', error_state, ']: ', error_message),
+                   IF(expected, NULL, 'Der erwartete SQL-Fehler blieb aus.')));
     END;
 
     BEGIN
         DECLARE expected BOOL DEFAULT FALSE;
         DECLARE other BOOL DEFAULT FALSE;
+        DECLARE error_number INT;
+        DECLARE error_state CHAR(5);
+        DECLARE error_message TEXT;
         DECLARE CONTINUE HANDLER FOR 1452 SET expected = TRUE;
-        DECLARE CONTINUE HANDLER FOR SQLEXCEPTION SET other = TRUE;
+        DECLARE CONTINUE HANDLER FOR SQLEXCEPTION
+        BEGIN
+            GET DIAGNOSTICS CONDITION 1
+                error_number = MYSQL_ERRNO,
+                error_state = RETURNED_SQLSTATE,
+                error_message = MESSAGE_TEXT;
+            SET other = TRUE;
+        END;
         INSERT INTO Course_day (`date`, start_time, end_time, fk_course_id)
         VALUES (UNIX_TIMESTAMP(CURDATE()), '08:00:00', '09:00:00', missing_course);
         INSERT INTO test_results (name, result, detail)
         VALUES ('FK: Kurstag mit unbekanntem Kurs wird abgelehnt (1452)',
                 IF(expected AND NOT other, 'PASS', 'FAIL'),
-                IF(other, 'anderer Fehler als erwartet', NULL));
+                IF(other, CONCAT('SQL ', error_number, ' [', error_state, ']: ', error_message),
+                   IF(expected, NULL, 'Der erwartete SQL-Fehler blieb aus.')));
     END;
 
     BEGIN
         DECLARE expected BOOL DEFAULT FALSE;
         DECLARE other BOOL DEFAULT FALSE;
+        DECLARE error_number INT;
+        DECLARE error_state CHAR(5);
+        DECLARE error_message TEXT;
         DECLARE CONTINUE HANDLER FOR 1452 SET expected = TRUE;
-        DECLARE CONTINUE HANDLER FOR SQLEXCEPTION SET other = TRUE;
-        INSERT INTO DetailedPlanning (topic, fk_course_day) VALUES ('Ohne Kurstag', missing_day);
+        DECLARE CONTINUE HANDLER FOR SQLEXCEPTION
+        BEGIN
+            GET DIAGNOSTICS CONDITION 1
+                error_number = MYSQL_ERRNO,
+                error_state = RETURNED_SQLSTATE,
+                error_message = MESSAGE_TEXT;
+            SET other = TRUE;
+        END;
+        INSERT INTO DetailedPlanning (topic, dur_min, position, fk_course_day)
+        VALUES ('Ohne Kurstag', 30, 1, missing_day);
         INSERT INTO test_results (name, result, detail)
         VALUES ('FK: Feinplanung mit unbekanntem Kurstag wird abgelehnt (1452)',
                 IF(expected AND NOT other, 'PASS', 'FAIL'),
-                IF(other, 'anderer Fehler als erwartet', NULL));
+                IF(other, CONCAT('SQL ', error_number, ' [', error_state, ']: ', error_message),
+                   IF(expected, NULL, 'Der erwartete SQL-Fehler blieb aus.')));
     END;
 
     -- C2. Ein Modul mit Grobplanung darf nicht direkt geloescht werden.
     BEGIN
         DECLARE expected BOOL DEFAULT FALSE;
         DECLARE other BOOL DEFAULT FALSE;
+        DECLARE error_number INT;
+        DECLARE error_state CHAR(5);
+        DECLARE error_message TEXT;
         DECLARE CONTINUE HANDLER FOR 1451 SET expected = TRUE;
-        DECLARE CONTINUE HANDLER FOR SQLEXCEPTION SET other = TRUE;
+        DECLARE CONTINUE HANDLER FOR SQLEXCEPTION
+        BEGIN
+            GET DIAGNOSTICS CONDITION 1
+                error_number = MYSQL_ERRNO,
+                error_state = RETURNED_SQLSTATE,
+                error_message = MESSAGE_TEXT;
+            SET other = TRUE;
+        END;
         DELETE FROM Module WHERE id = test_module;
         SELECT COUNT(*) INTO v FROM Module WHERE id = test_module;
         INSERT INTO test_results (name, result, detail)
         VALUES ('RESTRICT: Modul mit Grobplanung bleibt erhalten (1451)',
                 IF(expected AND NOT other AND v = 1, 'PASS', 'FAIL'),
-                IF(other, 'anderer Fehler als erwartet', NULL));
+                IF(other, CONCAT('SQL ', error_number, ' [', error_state, ']: ', error_message),
+                   IF(expected, NULL, 'Der erwartete SQL-Fehler blieb aus.')));
     END;
 
     -- C3. User loeschen entfernt seine Tokens.
@@ -337,27 +437,67 @@ CALL run_schema_tests();
 DROP PROCEDURE run_schema_tests;
 
 -- ===============================================================
--- D. Ergebnis
+-- D. Farbige Terminalausgabe
+-- Client-Aufruf mit --batch --raw --skip-column-names.
+-- Ohne --raw werden die ANSI-Steuerzeichen vom Client maskiert.
+-- Optional vorab SET @test_color = 0; fuer Ausgabe ohne Farben.
 -- ===============================================================
 
--- Zusammenfassung (FAIL darf nicht vorkommen)
-SELECT result, COUNT(*) AS anzahl
-FROM test_results
-GROUP BY result;
+SET @test_color = COALESCE(@test_color, 1);
+SET @test_reset = IF(@test_color, CONCAT(CHAR(27), '[0m'), '');
+SET @test_green = IF(@test_color, CONCAT(CHAR(27), '[32m'), '');
+SET @test_red = IF(@test_color, CONCAT(CHAR(27), '[31m'), '');
+SET @test_heading = IF(@test_color, CONCAT(CHAR(27), '[1;36m'), '');
 
--- Alle Tests im Detail
-SELECT id, name, result, detail
-FROM test_results
-ORDER BY id;
+SELECT output_line
+FROM (
+    SELECT 0 AS section_order, 0 AS line_order,
+           CONCAT(CHAR(10), @test_heading, 'DATENBANKTESTS | ', DATABASE(), @test_reset) AS output_line
+    UNION ALL
+    SELECT 1, 0, CONCAT(CHAR(10), @test_heading, 'STRUKTUR', @test_reset)
+    UNION ALL
+    SELECT 2, 0, CONCAT(CHAR(10), @test_heading, 'DATEN UND SEEDS', @test_reset)
+    UNION ALL
+    SELECT 3, 0, CONCAT(CHAR(10), @test_heading, 'CONSTRAINTS UND LOESCHREGELN', @test_reset)
+    UNION ALL
+    SELECT CASE
+               WHEN name LIKE 'Struktur:%' THEN 1
+               WHEN name LIKE 'Daten:%' THEN 2
+               ELSE 3
+           END,
+           id,
+           CONCAT(
+               '  ', IF(result = 'PASS', @test_green, @test_red),
+               '[', result, ']', @test_reset, ' ', LPAD(id, 2, '0'), '  ',
+               CASE
+                   WHEN name LIKE 'Struktur:%' OR name LIKE 'Daten:%'
+                   THEN TRIM(SUBSTRING(name, LOCATE(':', name) + 1))
+                   ELSE name
+               END,
+               IF(detail IS NULL OR detail = '', '',
+                  CONCAT(CHAR(10), '             ', @test_red, detail, @test_reset))
+           )
+    FROM test_results
+) AS formatted_results
+ORDER BY section_order, line_order;
+
+SELECT CONCAT(
+    CHAR(10), @test_heading, 'ERGEBNIS', @test_reset, '  ',
+    COUNT(*), ' Tests | ',
+    @test_green, COALESCE(SUM(result = 'PASS'), 0), ' bestanden', @test_reset, ' | ',
+    IF(COALESCE(SUM(result = 'FAIL'), 0) = 0, @test_green, @test_red),
+    COALESCE(SUM(result = 'FAIL'), 0), ' fehlgeschlagen', @test_reset, CHAR(10)
+) AS output_line
+FROM test_results;
 
 -- ===============================================================
--- E. Performance (manuell prüfen, kein PASS/FAIL)
--- In der Spalte "key" soll ein Index stehen, nicht NULL.
--- Bei sehr kleinen Tabellen wählt die Datenbank manchmal trotzdem einen Table Scan.
+-- E. Optionale Performance-Pruefung (separat ausfuehren)
+-- EXPLAIN hat keine PASS/FAIL-Wertung und bleibt aus der Testausgabe heraus.
+-- Bei sehr kleinen Tabellen kann ein Table Scan sinnvoll sein.
 -- ===============================================================
 
-EXPLAIN SELECT * FROM Course_day WHERE fk_course_id = 1;
-EXPLAIN SELECT * FROM DetailedPlanning WHERE fk_course_day = 1;
-EXPLAIN SELECT * FROM Course_day
-WHERE `date` BETWEEN UNIX_TIMESTAMP(CURDATE())
-                  AND UNIX_TIMESTAMP(CURDATE() + INTERVAL 30 DAY);
+-- EXPLAIN SELECT * FROM Course_day WHERE fk_course_id = 1;
+-- EXPLAIN SELECT * FROM DetailedPlanning WHERE fk_course_day = 1;
+-- EXPLAIN SELECT * FROM Course_day
+-- WHERE `date` BETWEEN UNIX_TIMESTAMP(CURDATE())
+--                   AND UNIX_TIMESTAMP(CURDATE() + INTERVAL 30 DAY);
