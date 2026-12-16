@@ -17,7 +17,7 @@ async function register(req, res) {
       res,
       400,
       'INVALID_PASSWORD',
-      'Das Passwort muss mindestens 8 Zeichen lang sein und Buchstaben und auch Zahlen enthalten.',
+      'Das Passwort muss mindestens 8 Zeichen, einen Buchstaben, eine Zahl und ein Sonderzeichen enthalten.',
     );
   }
 
@@ -75,7 +75,7 @@ async function setPassword(req, res) {
       res,
       400,
       'INVALID_PASSWORD',
-      'Das Passwort muss midestein 8 Zeichen lang sein und Buchstaben sowie Zahlen enthalten.',
+      'Das Passwort muss mindestens 8 Zeichen, einen Buchstaben, eine Zahl und ein Sonderzeichen enthalten.',
     );
   }
 
@@ -99,7 +99,7 @@ async function changePassword(req, res) {
       res,
       400,
       'INVALID_PASSWORD',
-      'Das neue Passwort muss mindestens 8 Zeichen lang sein und Buchstaben sowie Zahlen enthalten.',
+      'Das neue Passwort muss mindestens 8 Zeichen, einen Buchstaben, eine Zahl und ein Sonderzeichen enthalten.',
     );
   }
 // ich bin mir nicht sicher ob ich das noch umendern muss
@@ -121,7 +121,7 @@ async function verify(req, res) {
   const { email, private_key } = req.body || {};
   const token = await authService.verifyToken(email, private_key);
   if (!token) {
-    return sendError(res, 401, 'TOKEN_INVALID', 'Die Sitzung ist ungültig oder abgelaufen. bitte melden Sie sich erneut an.');
+    return sendError(res, 401, 'TOKEN_INVALID', 'Die Sitzung ist ungültig oder abgelaufen. Bitte melden Sie sich erneut an.');
   }
   res.json({ message: 'Valid' });
 }

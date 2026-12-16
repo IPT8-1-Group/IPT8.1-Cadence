@@ -4,6 +4,7 @@ import Logo from '@/components/ui/Logo.vue'
 import Svg from '@/components/ui/Svg.vue'
 import { useAuthStore } from '@/stores/authStore.ts'
 import { useRouter } from 'vue-router'
+import BgAuth from '@/components/ui/BgAuth.vue'
 
 const showPassword = ref(false)
 const error = ref<string | null>(null)
@@ -17,7 +18,7 @@ const router = useRouter()
 async function sendLogin() {
   try {
     const valid = await authStore.login(email.value, password.value)
-    if (valid) return router.push('/dashboard')
+    if (valid) return await router.replace({ name: authStore.isAdmin ? 'RegistrationRequest' : 'Dashboard' })
     error.value = authStore.error
   } catch (e) {
     error.value = e instanceof Error ? e.message : 'Anmeldung fehlgeschlagen'
@@ -35,11 +36,7 @@ async function sendLogin() {
   </header>
 
   <section class="flex min-h-screen items-center justify-center px-6 py-12">
-    <img
-      src="../../assets/images/bg-auth.svg"
-      alt="background image login page"
-      class="fixed inset-x-0 bottom-0 -z-1"
-    />
+    <BgAuth></BgAuth>
 
     <div class="w-full max-w-md">
       <form
@@ -107,6 +104,14 @@ async function sendLogin() {
             <i class="fa-solid fa-angle-right"></i>
           </Svg>
         </button>
+
+        <RouterLink
+          to="/register"
+          type="submit"
+          class="flex items-center justify-center gap-1 cursor-pointer lift-hover w-full rounded-xl bg-transparent px-5 py-3 text-sm font-semibold text-[var(--primary-color)] border-2 border-[var(--primary-color)] transition duration-200 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--primary-color)] focus-visible:ring-offset-2 active:scale-[0.98]"
+        >
+          Noch kein Konto?
+        </RouterLink>
 
         <p v-if="error" class="text-[var(--error-color)] text-xs my-2">{{ error?.trim() }}</p>
       </form>

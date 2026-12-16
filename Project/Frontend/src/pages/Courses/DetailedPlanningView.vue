@@ -9,11 +9,10 @@ import { getModuleByIdApi } from '@/api/module.api'
 import { getCoursesApi, getCourseDaysApi } from '@/api/course.api'
 import { getGrobplanungenApi, getOutlinePlacementsApi } from '@/api/grobplanung.api'
 import { useAuthStore } from '@/stores/authStore'
-import type { OutlineClassPlan, OutlineContentPosition } from '@/types/grobplanung'
+import type { OutlineClassPlan } from '@/types/grobplanung'
 import {
   buildOutlineGroups,
   buildOutlineRows,
-  readContentPositions,
   resolveContentPositions,
 } from '@/utils/outlineContentLayout'
 import { readOutlineWeekdays } from '@/utils/outlineLessons'
@@ -29,14 +28,10 @@ const loading = ref(false)
 const retry = ref(0)
 const authStore = useAuthStore()
 const outlinePlans = shallowRef(new Map<number, OutlineClassPlan>())
-const outlinePositions = ref<OutlineContentPosition[]>([])
 const selectedWeekdays = ref<string[]>([])
 const outlineError = ref('')
 const settingsKey = computed(
   () => `cadence.outline-settings.${authStore.user?.id ?? 'local'}.${route.params.id}`,
-)
-const contentKey = computed(
-  () => `cadence.outline-content.${authStore.user?.id ?? 'local'}.${route.params.id}`,
 )
 const outlineRows = computed(() => buildOutlineRows(courses.value, outlinePlans.value))
 const outlineGroups = computed(() =>
@@ -44,7 +39,7 @@ const outlineGroups = computed(() =>
     outlineRows.value,
     outlinePlans.value,
     selectedWeekdays.value,
-    resolveContentPositions(outlineRows.value, outlinePlans.value, outlinePositions.value),
+    resolveContentPositions(outlineRows.value, outlinePlans.value, []),
   ),
 )
 let outlineRequest = 0
@@ -52,13 +47,11 @@ let outlineRequest = 0
 function readOutlineSettings() {
   try {
     selectedWeekdays.value = readOutlineWeekdays(localStorage.getItem(settingsKey.value))
-    outlinePositions.value = readContentPositions(localStorage.getItem(contentKey.value))
   } catch {
     selectedWeekdays.value = ['Montag']
-    outlinePositions.value = []
   }
 }
-watch([settingsKey, contentKey], readOutlineSettings, { immediate: true })
+watch(settingsKey, readOutlineSettings, { immediate: true })
 
 async function loadOutlinePlans() {
   const request = ++outlineRequest
@@ -88,8 +81,7 @@ async function loadOutlinePlans() {
 }
 
 function updateFromStorage(event: StorageEvent) {
-  if (event.key === null || event.key === settingsKey.value || event.key === contentKey.value)
-    readOutlineSettings()
+  if (event.key === null || event.key === settingsKey.value) readOutlineSettings()
 }
 function refreshOutline() {
   readOutlineSettings()
@@ -155,7 +147,16 @@ watch(
         <p v-else-if="error" role="alert" class="text-[var(--error-color)]">
           {{ error }} <button type="button" class="underline" @click="retry++">Erneut laden</button>
         </p>
-        <p v-else>Für dieses Modul ist noch kein Kurs vorhanden.</p>
+        <p
+          v-else
+          class="flex justify-center items-center gap-3 px-4 py-3 bg-[var(--surface-color)] rounded-xl border border-[var(--border-color)] shadow-lg w-full"
+        >
+          <Svg>
+            <i class="fa-solid fa-x"></i>
+          </Svg>
+          Für dieses Modul ist noch kein Kurs vorhanden. Erstelle Kurse in der Grobplanung um hier
+          weiterzufahren.
+        </p>
       </div>
     </template>
     <CourseDayPlan

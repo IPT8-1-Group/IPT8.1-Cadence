@@ -1,10 +1,4 @@
 import { createCourseDayApi, getCourseDaysApi, updateCourseDayApi } from '@/api/course.api'
-import {
-  createGrobplanungApi,
-  getGrobplanungenApi,
-  getOutlinePlacementsApi,
-  placeOutlineApi,
-} from '@/api/grobplanung.api'
 import type { CourseScheduleRequest } from '@/types/course'
 import { courseDateKey, shiftDate } from '@/utils/outlineWeek'
 
@@ -46,10 +40,9 @@ export function validateCourseSchedule(schedule: CourseScheduleRequest, count: n
   return dates
 }
 
-// Vorhandene Tage und Themen werden beim Wiederholen wiederverwendet.
+// Wiederholte Versuche verwenden bereits gespeicherte Unterrichtstermine.
 export async function initializeCourseSchedule(
   courseId: number,
-  sourceCourseId: number | null,
   count: number,
   schedule: CourseScheduleRequest,
 ) {
@@ -65,54 +58,6 @@ export async function initializeCourseSchedule(
       day.endTime.slice(0, 5) !== schedule.endTime
     ) {
       targetDays[index] = await updateCourseDayApi(courseId, day.id, fields)
-    }
-  }
-  if (sourceCourseId === null || sourceCourseId === courseId) return
-
-  const [sourceDays, sourceTopics, sourcePlacements, targetTopics, targetPlacements] =
-    await Promise.all([
-      getCourseDaysApi(sourceCourseId),
-      getGrobplanungenApi(sourceCourseId),
-      getOutlinePlacementsApi(sourceCourseId),
-      getGrobplanungenApi(courseId),
-      getOutlinePlacementsApi(courseId),
-    ])
-  const identity = (topic: { title: string; desc: string | null }) =>
-    JSON.stringify([topic.title.trim(), topic.desc?.trim() ?? ''])
-  const matched = new Set<number>()
-  const mapping = new Map<number, number>()
-  for (const topic of sourceTopics) {
-    let clone = targetTopics.find(
-      (candidate) => !matched.has(candidate.id) && identity(candidate) === identity(topic),
-    )
-    if (!clone) {
-      clone = await createGrobplanungApi({
-        fk_course: courseId,
-        title: topic.title,
-        desc: topic.desc,
-      })
-      targetTopics.push(clone)
-    }
-    matched.add(clone.id)
-    mapping.set(topic.id, clone.id)
-  }
-  for (const [index, sourceDay] of sourceDays.entries()) {
-    const targetDay = targetDays[index]
-    if (!targetDay) continue
-    const assignments = sourcePlacements.filter((placement) => placement.dayId === sourceDay.id)
-    const orderedIds = targetPlacements
-      .filter((placement) => placement.dayId === targetDay.id)
-      .map((placement) => placement.outlineId)
-    for (const placement of assignments) {
-      const outlineId = mapping.get(placement.outlineId)
-      if (outlineId === undefined || orderedIds.includes(outlineId)) continue
-      orderedIds.push(outlineId)
-      await placeOutlineApi(courseId, {
-        outlineId,
-        fromDayId: null,
-        targetDayId: targetDay.id,
-        orderedIds: [...orderedIds],
-      })
     }
   }
 }

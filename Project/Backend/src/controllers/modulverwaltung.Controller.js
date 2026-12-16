@@ -139,14 +139,7 @@ exports.patchModule = async (req, res) => {
       "moduleId muss eine positive Ganzzahl sein.",
     );
   }
-  if (Object.hasOwn(req.body, "externalUrl")) {
-    return sendError(
-      res,
-      501,
-      "MODULE_FIELD_UNSUPPORTED",
-      "externalUrl kann mit dem vorhandenen Datenbankschema nicht gespeichert werden.",
-    );
-  }
+
   try {
     const module = await moduleModel.patchModule(id, req.body);
     if (!module)
@@ -172,13 +165,12 @@ exports.deleteModule = async (req, res) => {
     if (result === "not_found") {
       return sendError(res, 404, "NOT_FOUND", "Modul nicht gefunden.");
     }
-    // ich bin mir nicht ganz sicher ob du es so gement hatst mit dme eror code 409
     if (result === "not_empty") {
       return sendError(
         res,
         409,
         "MODULE_NOT_EMPTY",
-        "Module mit Kursen können nicht gelöscht werben.",
+        "Module mit Kursen können nicht gelöscht werden.",
       );
     }
     return res.status(204).end();
@@ -188,10 +180,24 @@ exports.deleteModule = async (req, res) => {
 };
 
 exports.replaceLearningObjectives = async (req, res) => {
-  return sendError(
-    res,
-    501,
-    "MODULE_FIELD_UNSUPPORTED",
-    "Modullernziele können mit dem vorhandenen Datenbankschema nicht gespeichert werden.",
-  );
+  const id = parsePositiveInteger(req.params.moduleId);
+  if (id === null) {
+    return sendError(
+      res,
+      400,
+      "VALIDATION_ERROR",
+      "moduleId muss eine positive Ganzzahl sein.",
+    );
+  }
+  try {
+    const module = await moduleModel.replaceLearningObjectives(
+      id,
+      req.body.learningObjectives,
+    );
+    if (!module)
+      return sendError(res, 404, "NOT_FOUND", "Modul nicht gefunden.");
+    return res.json({ data: module });
+  } catch (error) {
+    return handleDatabaseError(res, error);
+  }
 };

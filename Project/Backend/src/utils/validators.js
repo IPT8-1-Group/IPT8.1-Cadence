@@ -6,7 +6,12 @@ function isValidEmail(email) {
 
 function isValidPassword(password) {
   if (!password || typeof password !== 'string') return false;
-  return password.length >= 8 && /[a-zA-Z]/.test(password) && /[0-9]/.test(password);
+  return (
+    password.length >= 8 &&
+    /[a-zA-Z]/.test(password) &&
+    /[0-9]/.test(password) &&
+    /[^a-zA-Z0-9]/.test(password)
+  );
 }
 
 module.exports = {

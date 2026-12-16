@@ -53,7 +53,7 @@ function onDelete() {
           type="button"
           class="cursor-pointer flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-[var(--error-color)] transition duration-75"
           :class="{ 'bg-[var(--error-color-light)]': active }"
-          @click="onDelete"
+          @click.stop="onDelete"
         >
           <i :class="['fa-fw', 'fa-solid fa-trash-can']" aria-hidden="true"></i>
           Modul löschen

@@ -4,6 +4,8 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "node src/server.js",
+    "test": "node --test tests/*.test.js",
+    "test:unit": "node --test tests/unit.test.js",
     "setup-admin": "node src/scripts/setupAdmin.js"
   },
   "dependencies": {
@@ -13,6 +15,7 @@
     "express-validator": "^7.3.2",
     "jsonwebtoken": "^9.0.3",
     "mysql2": "^3.24.6",
+    "nodemailer": "^10.6.7",
     "winston": "^3.19.0",
     "winston-transport": "^4.9.0"
   },

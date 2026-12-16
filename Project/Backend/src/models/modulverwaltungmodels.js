@@ -1,4 +1,4 @@
-const pool = require("../confing/database");
+const pool = require("../config/database");
 
 async function listModules({
   search,
@@ -29,7 +29,7 @@ async function listModules({
 
 async function getModuleById(id, connection = pool) {
   const [modules] = await connection.query(
-    "SELECT id, code, title, `desc` AS description FROM Module WHERE id = ?",
+    "SELECT id, code, title, `desc` AS description, external_url AS externalUrl, assessments FROM Module WHERE id = ?",
     [id],
   );
   if (!modules[0]) return undefined;
@@ -39,7 +39,9 @@ async function getModuleById(id, connection = pool) {
   );
   return {
     ...modules[0],
-    externalUrl: null,
+    assessments: typeof modules[0].assessments === "string"
+      ? JSON.parse(modules[0].assessments)
+      : (modules[0].assessments ?? []),
     learningObjectives: goals.map(goal => goal.objective),
     createdAt: null,
     updatedAt: null,
@@ -79,15 +81,59 @@ async function patchModule(id, fields) {
       code: "code",
       title: "title",
       description: "`desc`",
+      externalUrl: "external_url",
+      assessments: "assessments",
     };
     const updates = Object.keys(fields);
     await connection.query(
       `UPDATE Module SET ${updates.map((field) => `${columns[field]} = ?`).join(", ")}
              WHERE id = ?`,
-      [...updates.map((field) => fields[field]), id],
+      [...updates.map((field) => field === "assessments" ? JSON.stringify(fields[field]) : fields[field]), id],
     );
+    const updated = await getModuleById(id, connection);
     await connection.commit();
-    return getModuleById(id);
+    return updated;
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
+}
+
+async function replaceLearningObjectives(id, learningObjectives) {
+  const connection = await pool.getConnection();
+  try {
+    await connection.beginTransaction();
+    // Serialisiert gleichzeitige Ersetzungen fuer dasselbe Modul.
+    const [modules] = await connection.query(
+      "SELECT id FROM Module WHERE id = ? FOR UPDATE",
+      [id],
+    );
+    if (!modules.length) {
+      await connection.rollback();
+      return undefined;
+    }
+
+    await connection.query(
+      "DELETE FROM ModuleLearningObjective WHERE fk_module = ?",
+      [id],
+    );
+    if (learningObjectives.length) {
+      const rows = learningObjectives.map((objective, position) => [
+        id,
+        objective,
+        position,
+      ]);
+      await connection.query(
+        "INSERT INTO ModuleLearningObjective (fk_module, objective, position) VALUES ?",
+        [rows],
+      );
+    }
+
+    const module = await getModuleById(id, connection);
+    await connection.commit();
+    return module;
   } catch (error) {
     await connection.rollback();
     throw error;
@@ -134,5 +180,6 @@ module.exports = {
   getModuleStatistics,
   createModule,
   patchModule,
+  replaceLearningObjectives,
   deleteModule,
 };

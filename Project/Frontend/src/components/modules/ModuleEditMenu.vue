@@ -14,20 +14,21 @@ const emit = defineEmits<{ select: [action: EditAction] }>()
 </script>
 
 <template>
-  <Menu as="div" class="relative inline-flex" v-slot="{ open }" @click.stop>
+  <Menu as="div" class="relative inline-flex max-sm:flex-1" v-slot="{ open }" @click.stop>
     <MenuButton
       type="button"
       aria-label="Modul bearbeiten"
-      class="hover:bg-[var(--hover-light-color)] hover:border-[var(--primary-color)] transition duration-75 flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border border-[var(--border-color)] bg-[var(--surface-color)] text-[var(--primary-color)] focus:outline-1 outline-[var(--primary-color)]"
+      class="hover:bg-[var(--hover-light-color)] hover:border-[var(--primary-color)] transition duration-75 flex h-11 w-full gap-2 sm:w-11 cursor-pointer items-center justify-center rounded-xl border border-[var(--border-color)] bg-[var(--surface-color)] text-[var(--primary-color)] focus:outline-1 outline-[var(--primary-color)]"
       :class="{ 'bg-[var(--hover-light-color)]': open }"
     >
       <Svg>
         <i class="fa-solid fa-pencil" aria-hidden="true"></i>
       </Svg>
+      <span class="text-sm font-semibold sm:hidden">Bearbeiten</span>
     </MenuButton>
 
     <MenuItems
-      class="outline-0 outline-[var(--primary-color)] absolute right-0 top-full z-30 mt-2 w-68 rounded-2xl border border-[var(--border-color)] bg-[var(--surface-color)] p-2 text-[var(--text-color)] text-sm shadow-xl"
+      class="outline-0 outline-[var(--primary-color)] absolute left-0 sm:left-auto sm:right-0 top-full z-30 mt-2 w-68 max-sm:max-w-[calc(100%+3.5rem)] rounded-2xl border border-[var(--border-color)] bg-[var(--surface-color)] p-2 text-[var(--text-color)] text-sm shadow-xl"
     >
       <div aria-hidden="true" class="px-3 pb-2 pt-1 text-sm font-semibold">Bearbeiten</div>
 

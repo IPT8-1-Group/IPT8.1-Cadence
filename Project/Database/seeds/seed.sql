@@ -57,14 +57,15 @@ INSERT INTO Course_day (id, date, start_time, end_time, fk_course_id) VALUES
     (5, UNIX_TIMESTAMP('2026-11-16'), '08:15:00', '11:45:00', 3);
 
 -- ---------------------------------------------------------------
--- OutlinePlanning (Grobplanung)
+-- OutlinePlanning (Grobplanung): Themen gehoeren zum Modul.
+-- day_index beginnt bei 0; position ist die Reihenfolge innerhalb des Tages.
 -- ---------------------------------------------------------------
-INSERT INTO OutlinePlanning (id, title, `desc`, fk_course) VALUES
-    (1, 'Modellierung',        'ER-Modell und Normalisierung',  1),
-    (2, 'SQL',                 'DDL, DML und Abfragen',         1),
-    (3, 'Frontend',            'Komponenten und Navigation',    2),
-    (4, 'Backend',             'API, Authentifizierung',        2),
-    (5, 'Projektplanung',      'Ziele, Aufgaben, Zeitplan',     3);
+INSERT INTO OutlinePlanning (id, title, `desc`, fk_module, day_index, position) VALUES
+    (1, 'Modellierung',   'ER-Modell und Normalisierung', 1, 0, 0),
+    (2, 'SQL',            'DDL, DML und Abfragen',        1, 1, 0),
+    (3, 'Frontend',       'Komponenten und Navigation',  2, 0, 0),
+    (4, 'Backend',        'API, Authentifizierung',       2, 1, 0),
+    (5, 'Projektplanung', 'Ziele, Aufgaben, Zeitplan',    3, 0, 0);
 
 -- ---------------------------------------------------------------
 -- DetailedPlanning (Feinplanung)
