@@ -292,13 +292,15 @@ function removeLearningObjective(index: number) {
             class="focus-visible:outline-1 -mb-px shrink-0 cursor-pointer border-b-[3px] border-transparent hover:border-[var(--secondary-color-light)] px-3 pb-3 text-base text-[var(--text-color-light)] hover:text-[var(--text-color)]"
           >
             Feinplanung
-          </RouterLink>
-          <button
+           </RouterLink>
+         <!--
+            <button
             type="button"
             class="-mb-px shrink-0 cursor-pointer border-b-[3px] border-transparent hover:border-[var(--secondary-color-light)] px-3 pb-3 text-base text-[var(--text-color-light)] hover:text-[var(--text-color)]"
           >
             Materialien
-          </button>
+          </button> 
+          --> 
         </div>
       </div>
       <div class="grid grid-cols-1 lg:grid-cols-[1fr_1.48fr] gap-5">
@@ -315,7 +317,7 @@ function removeLearningObjective(index: number) {
               class="flex flex-1 flex-col items-center gap-1 text-center sm:flex-none sm:flex-row sm:gap-5 sm:text-left"
             >
               <div class="hidden sm:block">
-                <Svg class="h-12 w-12 shrink-0 rounded-full bg-[#EEF1F6] text-[var(--text-color)]">
+                <Svg class="h-12 w-12 shrink-0 rounded-full bg-[var(--secondary-color-light)] text-[var(--text-color)]">
                   <i class="fa-solid fa-graduation-cap text-xl"></i>
                 </Svg>
               </div>
@@ -333,7 +335,7 @@ function removeLearningObjective(index: number) {
               class="flex flex-1 flex-col items-center gap-1 text-center sm:flex-none sm:flex-row sm:gap-5 sm:text-left"
             >
               <div class="hidden sm:block">
-                <Svg class="h-12 w-12 shrink-0 rounded-full bg-[#EEF1F6] text-[var(--text-color)]">
+                <Svg class="h-12 w-12 shrink-0 rounded-full bg-[var(--secondary-color-light)] text-[var(--text-color)]">
                   <i class="fa-regular fa-calendar text-xl"></i>
                 </Svg>
               </div>
@@ -351,7 +353,7 @@ function removeLearningObjective(index: number) {
               class="flex flex-1 flex-col items-center gap-1 text-center sm:flex-none sm:flex-row sm:gap-5 sm:text-left"
             >
               <div class="hidden sm:block">
-                <Svg class="h-12 w-12 shrink-0 rounded-full bg-[#EEF1F6] text-[var(--text-color)]">
+                <Svg class="h-12 w-12 shrink-0 rounded-full bg-[var(--secondary-color-light)] text-[var(--text-color)]">
                   <i class="fa-regular fa-file-lines text-xl"></i>
                 </Svg>
               </div>

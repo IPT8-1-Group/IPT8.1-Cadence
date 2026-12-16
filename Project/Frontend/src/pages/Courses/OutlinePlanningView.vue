@@ -501,7 +501,7 @@ async function sendCreateCourse(data: CreateCourseRequest, schedule?: CourseSche
               <div class="px-0 sm:px-2 py-1 w-fit flex gap-2">
                 <a target="_blank" :href="moduleData.externalUrl ?? '#'" class="font-semibold">
                   <span
-                    class="select-none h-fit w-fit text-xs font-bold bg-gray-100 rounded-sm px-2 py-1 mr-1 mb-1"
+                    class="select-none h-fit w-fit text-xs font-bold bg-[var(--background-color)] text-[var(--text-color)] rounded-sm px-2 py-1 mr-1 mb-1"
                   >
                     {{ moduleData.code }}
                   </span>
