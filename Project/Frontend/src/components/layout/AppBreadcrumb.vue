@@ -42,9 +42,9 @@ const crumbs = computed<Crumb[]>(() => {
   <nav
     v-if="crumbs.length"
     aria-label="Breadcrumb"
-    class="w-full border-b border-[var(--border-color)] bg-[var(--surface-color)]/60 px-4 sm:px-6 lg:px-8 py-2"
+    class="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 pt-3 -mb-4"
   >
-    <ol class="flex flex-wrap items-center gap-1.5 text-sm text-[var(--text-color-light)]">
+    <ol class="flex flex-wrap items-center gap-1.5 text-xs text-[var(--text-color-light)]">
       <li v-for="(crumb, index) in crumbs" :key="index" class="flex items-center gap-1.5">
         <span aria-hidden="true">/</span>
         <RouterLink
