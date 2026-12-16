@@ -13,6 +13,9 @@ const props = defineProps<{
   title: string
   submitText: string
   busy?: boolean
+  submitDisabled?: boolean
+  submitIcon?: string
+  closeOnBackdrop?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -21,7 +24,7 @@ const emit = defineEmits<{
 }>()
 
 function onSubmit() {
-  if (!props.busy) emit('submit')
+  if (!props.busy && !props.submitDisabled) emit('submit')
 }
 
 function onClose() {
@@ -47,7 +50,7 @@ function focusableElements() {
 function trapFocus(event: KeyboardEvent) {
   const elements = focusableElements()
   const first = elements[0]
-  const last = elements.at(-1)
+  const last = elements[elements.length - 1]
   if (!first || !last) {
     event.preventDefault()
     form.value?.focus()
@@ -90,7 +93,8 @@ onBeforeUnmount(() => {
 <template>
   <Teleport to="body">
     <div
-      class="fixed inset-0 z-50 flex items-center justify-center bg-[color:color-mix(in_srgb,var(--text-color)_30%,transparent)] p-4 backdrop-blur-sm"
+      @click.self="closeOnBackdrop && onClose()"
+      class="fixed inset-0 z-[1000] flex items-center justify-center bg-[color:color-mix(in_srgb,var(--text-color)_30%,transparent)] p-4 backdrop-blur-sm"
     >
       <form
         ref="form"
@@ -102,7 +106,7 @@ onBeforeUnmount(() => {
         @keydown.tab="trapFocus"
         @keydown.esc.stop.prevent="onClose"
         @submit.prevent="onSubmit"
-        class="max-h-[min(600px,calc(100dvh-2rem))] overflow-hidden flex h-fit w-full max-w-[640px] flex-col rounded-3xl bg-[color:var(--surface-color)] shadow-2xl font-[family-name:var(--font-family)] z-1000"
+        class="max-h-[min(600px,calc(100dvh-2rem))] overflow-hidden flex h-fit w-full max-w-[640px] flex-col rounded-3xl bg-[color:var(--surface-color)] shadow-2xl font-[family-name:var(--font-family)] "
       >
 
         <div
@@ -151,11 +155,11 @@ onBeforeUnmount(() => {
 
             <button
               type="submit"
-              :disabled="busy"
-              class="lift-hover cursor-pointer inline-flex items-center gap-1 rounded-xl bg-[color:var(--primary-color)] h-[50px] px-5 text-[15px] font-semibold text-[color:var(--text-color-white)]"
+              :disabled="busy || submitDisabled"
+              class="lift-hover disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer inline-flex items-center gap-1 rounded-xl bg-[color:var(--primary-color)] h-[50px] px-5 text-[15px] font-semibold text-[color:var(--text-color-white)]"
             >
               <Svg>
-                <i class="fa-solid fa-plus"></i>
+                <i class="fa-solid" :class="submitIcon ?? 'fa-plus'" aria-hidden="true"></i>
               </Svg>
               {{ props.submitText }}
             </button>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PopUpLayout from '@/components/layout/PopUpLayout.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import Draggable from 'vuedraggable'
 import Svg from '@/components/ui/Svg.vue'
@@ -51,6 +52,7 @@ const emit = defineEmits<{
 const days = ref<CourseDay[]>([])
 const activeDayId = ref<number | null>(null)
 const plan = ref<FeinplanungDayResponse | null>(null)
+const pendingDelete = ref<Feinplanung | null>(null)
 const busy = ref(false)
 const loadError = ref('')
 const actionError = ref('')
@@ -79,7 +81,7 @@ const lessons = computed(() =>
     : [],
 )
 const locked = computed(
-  () => busy.value || editor.value !== null || showDayForm.value,
+  () => busy.value || pendingDelete.value !== null || editor.value !== null || showDayForm.value,
 )
 watch(locked, (value) => emit('lockCourse', value), { flush: 'sync' })
 const dragGroup = `planning-course-${props.courseId}`
@@ -239,8 +241,10 @@ function saveEntry(data: CreateFeinplanungRequest) {
   )
 }
 
-function removeEntry(entry: Feinplanung) {
-  if (!window.confirm(`«${entry.topic}» löschen?`)) return
+function removeEntry() {
+  const entry = pendingDelete.value
+  if (!entry || busy.value) return
+  pendingDelete.value = null
   void save(
     () => deleteFeinplanungApi(entry.id),
     'Zeile gelöscht.',
@@ -296,7 +300,7 @@ function runRowAction(entry: Feinplanung, event: Event) {
   const action = select.value
   select.value = ''
   if (action === 'edit') openEditor(entry)
-  else if (action === 'delete') removeEntry(entry)
+  else if (action === 'delete') pendingDelete.value = entry
   else if (action) move(entry, Number(action))
 }
 
@@ -923,5 +927,16 @@ function closeEditor() {
         <!--        </button>-->
       </div>
     </nav>
+    <PopUpLayout
+      v-if="pendingDelete"
+      title="Zeile löschen"
+      submit-text="Löschen"
+      submit-icon="fa-trash"
+      :busy="busy"
+      @close="pendingDelete = null"
+      @submit="removeEntry"
+    >
+      <p>Möchtest du «{{ pendingDelete.topic }}» wirklich löschen?</p>
+    </PopUpLayout>
   </div>
 </template>

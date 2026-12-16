@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import PopUpLayout from '@/components/layout/PopUpLayout.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import AuthNavbar from '@/components/layout/AuthNavbar.vue'
 import SectionComp from '@/components/ui/SectionComp.vue'
@@ -578,127 +579,96 @@ async function submitCreate() {
     </div>
   </SectionComp>
 
-  <div
+  <PopUpLayout
     v-if="showCreateModal"
-    @click.self="showCreateModal = false"
-    class="fixed inset-0 z-50 flex items-center justify-center bg-[color-mix(in_srgb,var(--text-color)_30%,transparent)] p-4 backdrop-blur-sm"
+    title="Benutzer erstellen"
+    :submit-text="submitting ? 'Wird erstellt …' : 'Erstellen'"
+    :busy="submitting"
+    close-on-backdrop
+    @close="showCreateModal = false"
+    @submit="submitCreate"
   >
     <div
-      class="w-full max-w-lg rounded-2xl border border-[var(--border-color)] bg-[var(--surface-color)] p-6 shadow-xl"
+      v-if="createError"
+      class="flex items-center gap-2 rounded-xl border border-[var(--error-color)] bg-[var(--error-color-light)] px-3 py-2 text-xs text-[var(--error-color)]"
     >
-      <div class="flex items-center justify-between pb-4 border-b border-[var(--border-color)]">
-        <h2 class="text-lg font-bold text-[var(--primary-color)]">Benutzer erstellen</h2>
-        <button
-          type="button"
-          @click="showCreateModal = false"
-          class="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--text-color-light)] hover:bg-[var(--hover-light-color)] cursor-pointer"
-        >
-          <i class="fa-solid fa-xmark"></i>
-        </button>
-      </div>
-
-      <form @submit.prevent="submitCreate" class="flex flex-col gap-4 mt-4">
-        <div
-          v-if="createError"
-          class="flex items-center gap-2 rounded-xl border border-[var(--error-color)] bg-[var(--error-color-light)] px-3 py-2 text-xs text-[var(--error-color)]"
-        >
-          <i class="fa-solid fa-circle-exclamation shrink-0"></i>
-          <span>{{ createError }}</span>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div class="flex flex-col gap-1.5">
-            <label class="text-xs font-semibold text-[var(--text-color-light)]">Vorname</label>
-            <input
-              v-model="createForm.firstName"
-              type="text"
-              required
-              class="h-10 rounded-xl border border-[var(--border-color)] bg-[var(--background-color)] px-3 text-sm text-[var(--text-color)] outline-none focus:border-[var(--primary-color)]"
-            />
-          </div>
-          <div class="flex flex-col gap-1.5">
-            <label class="text-xs font-semibold text-[var(--text-color-light)]">Nachname</label>
-            <input
-              v-model="createForm.lastName"
-              type="text"
-              required
-              class="h-10 rounded-xl border border-[var(--border-color)] bg-[var(--background-color)] px-3 text-sm text-[var(--text-color)] outline-none focus:border-[var(--primary-color)]"
-            />
-          </div>
-        </div>
-
-        <div class="flex flex-col gap-1.5">
-          <label class="text-xs font-semibold text-[var(--text-color-light)]">E-Mail-Adresse</label>
-          <input
-            v-model="createForm.email"
-            type="email"
-            required
-            class="h-10 rounded-xl border border-[var(--border-color)] bg-[var(--background-color)] px-3 text-sm text-[var(--text-color)] outline-none focus:border-[var(--primary-color)]"
-          />
-        </div>
-
-        <div class="flex flex-col gap-1.5">
-          <label class="text-xs font-semibold text-[var(--text-color-light)]">Passwort</label>
-          <input
-            v-model="createForm.password"
-            type="password"
-            required
-            minlength="8"
-            placeholder="Mind. 8 Zeichen, Buchstaben & Zahlen"
-            class="h-10 rounded-xl border border-[var(--border-color)] bg-[var(--background-color)] px-3 text-sm text-[var(--text-color)] placeholder:text-[var(--text-color-light)] outline-none focus:border-[var(--primary-color)]"
-          />
-        </div>
-
-        <div class="flex flex-col gap-1.5">
-          <label class="text-xs font-semibold text-[var(--text-color-light)]">
-            Schule / Institution
-          </label>
-          <input
-            v-model="createForm.institution"
-            type="text"
-            class="h-10 rounded-xl border border-[var(--border-color)] bg-[var(--background-color)] px-3 text-sm text-[var(--text-color)] outline-none focus:border-[var(--primary-color)]"
-          />
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div class="flex flex-col gap-1.5">
-            <label class="text-xs font-semibold text-[var(--text-color-light)]">Funktion</label>
-            <input
-              v-model="createForm.jobTitle"
-              type="text"
-              class="h-10 rounded-xl border border-[var(--border-color)] bg-[var(--background-color)] px-3 text-sm text-[var(--text-color)] outline-none focus:border-[var(--primary-color)]"
-            />
-          </div>
-          <div class="flex flex-col gap-1.5">
-            <label class="text-xs font-semibold text-[var(--text-color-light)]">Rolle</label>
-            <select
-              v-model="createForm.role"
-              class="h-10 rounded-xl border border-[var(--border-color)] bg-[var(--background-color)] px-3 text-sm text-[var(--text-color)] outline-none focus:border-[var(--primary-color)]"
-            >
-              <option value="user">Lehrperson</option>
-              <option value="admin">Administrator</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="flex items-center gap-3 pt-4 border-t border-[var(--border-color)]/60">
-          <button
-            type="button"
-            @click="showCreateModal = false"
-            :disabled="submitting"
-            class="flex-1 py-2.5 px-4 rounded-xl border border-[var(--border-color)] bg-[var(--surface-color)] text-[var(--text-color)] text-sm font-medium hover:bg-[var(--hover-light-color)] disabled:opacity-50 transition duration-200 cursor-pointer"
-          >
-            Abbrechen
-          </button>
-          <button
-            type="submit"
-            :disabled="submitting"
-            class="flex-1 py-2.5 px-4 rounded-xl bg-[var(--primary-color)] text-[var(--text-color-white)] text-sm font-medium hover:opacity-90 disabled:opacity-50 transition duration-200 cursor-pointer shadow-sm"
-          >
-            Erstellen
-          </button>
-        </div>
-      </form>
+      <i class="fa-solid fa-circle-exclamation shrink-0"></i>
+      <span>{{ createError }}</span>
     </div>
-  </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div class="flex flex-col gap-1.5">
+        <label class="text-xs font-semibold text-[var(--text-color-light)]">Vorname</label>
+        <input
+          v-model="createForm.firstName"
+          type="text"
+          required
+          class="h-10 rounded-xl border border-[var(--border-color)] bg-[var(--background-color)] px-3 text-sm text-[var(--text-color)] outline-none focus:border-[var(--primary-color)]"
+        />
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label class="text-xs font-semibold text-[var(--text-color-light)]">Nachname</label>
+        <input
+          v-model="createForm.lastName"
+          type="text"
+          required
+          class="h-10 rounded-xl border border-[var(--border-color)] bg-[var(--background-color)] px-3 text-sm text-[var(--text-color)] outline-none focus:border-[var(--primary-color)]"
+        />
+      </div>
+    </div>
+
+    <div class="flex flex-col gap-1.5">
+      <label class="text-xs font-semibold text-[var(--text-color-light)]">E-Mail-Adresse</label>
+      <input
+        v-model="createForm.email"
+        type="email"
+        required
+        class="h-10 rounded-xl border border-[var(--border-color)] bg-[var(--background-color)] px-3 text-sm text-[var(--text-color)] outline-none focus:border-[var(--primary-color)]"
+      />
+    </div>
+
+    <div class="flex flex-col gap-1.5">
+      <label class="text-xs font-semibold text-[var(--text-color-light)]">Passwort</label>
+      <input
+        v-model="createForm.password"
+        type="password"
+        required
+        minlength="8"
+        placeholder="Mind. 8 Zeichen, Buchstaben & Zahlen"
+        class="h-10 rounded-xl border border-[var(--border-color)] bg-[var(--background-color)] px-3 text-sm text-[var(--text-color)] placeholder:text-[var(--text-color-light)] outline-none focus:border-[var(--primary-color)]"
+      />
+    </div>
+
+    <div class="flex flex-col gap-1.5">
+      <label class="text-xs font-semibold text-[var(--text-color-light)]">
+        Schule / Institution
+      </label>
+      <input
+        v-model="createForm.institution"
+        type="text"
+        class="h-10 rounded-xl border border-[var(--border-color)] bg-[var(--background-color)] px-3 text-sm text-[var(--text-color)] outline-none focus:border-[var(--primary-color)]"
+      />
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div class="flex flex-col gap-1.5">
+        <label class="text-xs font-semibold text-[var(--text-color-light)]">Funktion</label>
+        <input
+          v-model="createForm.jobTitle"
+          type="text"
+          class="h-10 rounded-xl border border-[var(--border-color)] bg-[var(--background-color)] px-3 text-sm text-[var(--text-color)] outline-none focus:border-[var(--primary-color)]"
+        />
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label class="text-xs font-semibold text-[var(--text-color-light)]">Rolle</label>
+        <select
+          v-model="createForm.role"
+          class="h-10 rounded-xl border border-[var(--border-color)] bg-[var(--background-color)] px-3 text-sm text-[var(--text-color)] outline-none focus:border-[var(--primary-color)]"
+        >
+          <option value="user">Lehrperson</option>
+          <option value="admin">Administrator</option>
+        </select>
+      </div>
+    </div>
+  </PopUpLayout>
 </template>

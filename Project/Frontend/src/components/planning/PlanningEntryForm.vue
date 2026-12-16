@@ -51,6 +51,7 @@ function submit() {
 <template>
   <PopUpLayout
     :title="entry ? 'Zeile bearbeiten' : 'Zeile hinzufügen'"
+    submit-icon="fa-check"
     :submit-text="busy ? 'Wird gespeichert …' : 'Speichern'"
     :busy="busy"
     @submit="submit"

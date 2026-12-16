@@ -596,6 +596,7 @@ const button =
       <PopUpLayout
         v-if="editor"
         :title="editorTitle"
+        submit-icon="fa-check"
         :submit-text="busy ? 'Wird gespeichert …' : 'Speichern'"
         :busy="busy"
         @submit="submit"
