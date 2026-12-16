@@ -7,6 +7,7 @@ import DividerVertical from '@/components/ui/DividerVertical.vue'
 import { ref } from 'vue'
 import type { UserRole } from '@/types/auth.ts'
 import { useAccessRequestStore } from '@/stores/accessRequestStore.ts'
+import BgAuth from '@/components/ui/BgAuth.vue'
 
 const accessRequestStore = useAccessRequestStore()
 
@@ -72,11 +73,7 @@ async function sendRegisterRequest() {
   </header>
 
   <SectionComp class="min-h-screen px-4 py-28 sm:px-6 lg:py-8 flex items-center justify-center">
-    <img
-      src="../../assets/images/bg-auth.svg"
-      alt="background image register page"
-      class="fixed inset-x-0 bottom-0 -z-1 max-w-full"
-    />
+    <BgAuth></BgAuth>
 
     <div
       class="max-w-[800px] w-full bg-[var(--surface-color)] shadow-xl rounded-xl px-5 py-6 sm:px-8 sm:py-7 flex flex-col-reverse md:flex-row-reverse gap-4"
@@ -175,7 +172,7 @@ async function sendRegisterRequest() {
 
             <h2 class="font-bold text-lg text-[var(--text-color)] mt-2">Zugang erhalten</h2>
             <p class="text-sm text-[var(--text-color-light)] leading-5">
-              Du erhälst eine E-Mail mit deinen Zugangsdaten und kannst dich anschliessend bei
+              Du erhältst eine E-Mail mit deinen Zugangsdaten und kannst dich anschliessend bei
               Cadence anmelden.
             </p>
           </div>
@@ -186,7 +183,7 @@ async function sendRegisterRequest() {
 
         <p class="text-[var(--text-color-light)] text-sm my-4">
           Sende eine Anfrage an den Administrator. Nach der Prüfung wird dein Konto erstellt und du
-          erhälst eine E-Mail mit deinen Zugangsdaten.
+          erhältst eine E-Mail mit deinen Zugangsdaten.
         </p>
 
         <form class="flex flex-col w-full gap-3" @submit.prevent="sendRegisterRequest">

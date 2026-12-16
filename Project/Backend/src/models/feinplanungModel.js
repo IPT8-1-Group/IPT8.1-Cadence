@@ -1,4 +1,4 @@
-const pool = require('../confing/database');
+const pool = require('../config/database');
 
 const columns = 'id, topic, `desc`, method, medium, `comment`, dur_min, position, fk_course_day, fk_outline_planning';
 

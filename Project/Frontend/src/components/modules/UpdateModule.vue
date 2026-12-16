@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
-import Svg from '@/components/ui/Svg.vue'
-import type { PatchModuleRequest } from '@/types/module.ts'
+import PopUpLayout from '@/components/layout/PopUpLayout.vue'
+import type { UpdateModuleRequest } from '@/types/module.ts'
 
 const props = defineProps<{
   code: string
   title: string
   description: string | null
   learningObjectives: string[]
+  assessments?: string[]
+  externalUrl?: string | null
   saving?: boolean
 }>()
 
@@ -15,7 +17,13 @@ const form = reactive({
   code: props.code,
   title: props.title,
   description: props.description ?? '',
+  externalUrl: props.externalUrl ?? '',
+  assessments: props.assessments?.length ? [...props.assessments] : [''],
 })
+
+function addAssessment() {
+  if (!props.saving) form.assessments.push('')
+}
 
 const validationError = ref<string | null>(null)
 const canSave = computed(
@@ -24,7 +32,7 @@ const canSave = computed(
 
 const emit = defineEmits<{
   (e: 'close'): void
-  (e: 'update', value: PatchModuleRequest): void
+  (e: 'update', value: UpdateModuleRequest): void
 }>()
 
 function onClose() {
@@ -33,7 +41,7 @@ function onClose() {
 }
 
 function onUpdate() {
-  if (props.saving) return
+  if (!canSave.value) return
   validationError.value = null
   if (!form.code.trim() || !form.title.trim()) {
     validationError.value = 'Modulnummer und Titel dürfen nicht leer sein.'
@@ -48,119 +56,138 @@ function onUpdate() {
       'Modulnummer: maximal 20, Titel: maximal 100, Beschreibung: maximal 255 Zeichen.'
     return
   }
+  if (form.assessments.some((value) => value.trim().length > 100)) {
+    validationError.value = 'Eine Kurskontrolle darf maximal 100 Zeichen enthalten.'
+    return
+  }
+  const externalUrl = form.externalUrl.trim()
+  if (externalUrl) {
+    try {
+      const url = new URL(externalUrl)
+      if (!['http:', 'https:'].includes(url.protocol) || externalUrl.length > 2048) throw new Error()
+    } catch {
+      validationError.value = 'Bitte eine gültige Modul-URL mit http:// oder https:// eingeben.'
+      return
+    }
+  }
   emit('update', {
     code: form.code.trim(),
     title: form.title.trim(),
     description: form.description,
+    externalUrl: externalUrl || null,
+    assessments: form.assessments.map((value) => value.trim()).filter(Boolean),
   })
 }
 </script>
 
 <template>
-  <div
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="update-module-title"
-    class="fixed inset-0 z-50 flex items-center justify-center bg-[color:color-mix(in_srgb,var(--text-color)_30%,transparent)] p-4 backdrop-blur-sm"
+  <PopUpLayout
+    title="Modul bearbeiten"
+    :submit-text="saving ? 'Wird gespeichert …' : 'Änderungen speichern'"
+    submit-icon="fa-check"
+    :busy="saving"
+    :submit-disabled="!canSave"
+    @close="onClose"
+    @submit="onUpdate"
   >
-    <form
-      @submit.prevent="onUpdate"
-      :aria-busy="saving"
-      class="max-h-[600px] overflow-y-auto flex h-fit w-full max-w-[640px] flex-col rounded-3xl bg-[color:var(--surface-color)] shadow-2xl font-[family-name:var(--font-family)]"
-    >
-      <div
-        class="flex items-center justify-between border-b border-[color:var(--border-color)] px-7 py-6"
-      >
-        <div class="flex items-center gap-4">
-          <h1 id="update-module-title" class="font-bold leading-tight text-[var(--primary-color)]">
-            Modul bearbeiten
-          </h1>
-        </div>
-        <button
-          type="button"
-          aria-label="Bearbeiten schliessen"
-          :disabled="saving"
-          @click.stop="onClose"
-          class="lift-hover flex items-center justify-center h-[35px] w-[35px] rounded-lg bg-[var(--primary-color-light)] text-[var(--primary-color)] cursor-pointer disabled:opacity-50 disabled:cursor-wait"
+    <div class="grid grid-cols-[1fr_1.6fr] gap-4">
+      <div>
+        <label class="mb-2 block text-[15px] font-semibold text-[color:var(--primary-color)]"
+          >Modulnummer *</label
         >
-          <i class="fa-solid fa-x"></i>
-        </button>
+        <input
+          required
+          maxlength="20"
+          :disabled="saving"
+          v-model="form.code"
+          type="text"
+          placeholder="z. B. M321"
+          class="focus:outline-1 outline-[var(--primary-color)] w-full rounded-xl border border-[color:var(--border-color)] bg-[color:var(--surface-color)] px-4 py-3 text-base text-[color:var(--text-color)] placeholder:text-[color:var(--text-color-light)]"
+        />
       </div>
-
-      <div class="space-y-5 px-7 py-6">
-        <div class="grid grid-cols-[1fr_1.6fr] gap-4">
-          <div>
-            <label class="mb-2 block text-[15px] font-semibold text-[color:var(--primary-color)]"
-              >Modulnummer *</label
-            >
-            <input
-              required
-              maxlength="20"
-              :disabled="saving"
-              v-model="form.code"
-              type="text"
-              placeholder="z. B. M321"
-              class="focus:outline-1 outline-[var(--primary-color)] w-full rounded-xl border border-[color:var(--border-color)] bg-[color:var(--surface-color)] px-4 py-3 text-base text-[color:var(--text-color)] placeholder:text-[color:var(--text-color-light)]"
-            />
-          </div>
-          <div>
-            <label class="mb-2 block text-[15px] font-semibold text-[color:var(--primary-color)]"
-              >Titel *</label
-            >
-            <input
-              required
-              maxlength="100"
-              :disabled="saving"
-              v-model="form.title"
-              type="text"
-              placeholder="z. B. Verteilte Systeme"
-              class="focus:outline-1 outline-[var(--primary-color)] w-full rounded-xl border border-[color:var(--border-color)] bg-[color:var(--surface-color)] px-4 py-3 text-base text-[color:var(--text-color)] placeholder:text-[color:var(--text-color-light)]"
-            />
-          </div>
-        </div>
-
-        <div>
-          <label class="mb-2 block text-[15px] font-semibold text-[color:var(--primary-color)]"
-            >Beschreibung</label
-          >
-          <textarea
-            v-model="form.description"
-            maxlength="255"
-            :disabled="saving"
-            rows="3"
-            placeholder="Worum geht es in diesem Modul?"
-            class="focus:outline-1 outline-[var(--primary-color)] max-h-[250px] min-h-[100px] w-full rounded-xl border border-[color:var(--border-color)] bg-[color:var(--surface-color)] px-4 py-3 text-base text-[color:var(--text-color)] placeholder:text-[color:var(--text-color-light)]"
-          ></textarea>
-        </div>
+      <div>
+        <label class="mb-2 block text-[15px] font-semibold text-[color:var(--primary-color)]"
+          >Titel *</label
+        >
+        <input
+          required
+          maxlength="100"
+          :disabled="saving"
+          v-model="form.title"
+          type="text"
+          placeholder="z. B. Verteilte Systeme"
+          class="focus:outline-1 outline-[var(--primary-color)] w-full rounded-xl border border-[color:var(--border-color)] bg-[color:var(--surface-color)] px-4 py-3 text-base text-[color:var(--text-color)] placeholder:text-[color:var(--text-color-light)]"
+        />
       </div>
-      <div
-        class="flex flex-col items-end gap-3 border-t border-[color:var(--border-color)] bg-[color:var(--background-color)] px-7 py-4"
+    </div>
+
+    <div>
+      <label class="mb-2 block text-[15px] font-semibold text-[color:var(--primary-color)]"
+        >Beschreibung</label
       >
-        <div class="flex gap-3">
+      <textarea
+        v-model="form.description"
+        maxlength="255"
+        :disabled="saving"
+        rows="3"
+        placeholder="Worum geht es in diesem Modul?"
+        class="focus:outline-1 outline-[var(--primary-color)] max-h-[250px] min-h-[100px] w-full rounded-xl border border-[color:var(--border-color)] bg-[color:var(--surface-color)] px-4 py-3 text-base text-[color:var(--text-color)] placeholder:text-[color:var(--text-color-light)]"
+      ></textarea>
+    </div>
+    <div>
+      <label for="module-external-url" class="mb-2 block text-[15px] font-semibold text-[color:var(--primary-color)]">
+        Modul-URL
+      </label>
+      <input
+        id="module-external-url"
+        v-model="form.externalUrl"
+        type="url"
+        maxlength="2048"
+        :disabled="saving"
+        placeholder="https://www.modulbaukasten.ch/..."
+        class="focus:outline-1 outline-[var(--primary-color)] w-full rounded-xl border border-[color:var(--border-color)] bg-[color:var(--surface-color)] px-4 py-3 text-base text-[color:var(--text-color)] placeholder:text-[color:var(--text-color-light)]"
+      />
+    </div>
+    <div>
+      <div class="mb-2 flex items-baseline gap-2">
+        <span class="text-[15px] font-semibold text-[color:var(--primary-color)]">Kurskontrollen</span>
+        <span class="text-sm text-[color:var(--text-color-light)]">Optional</span>
+      </div>
+      <div class="flex flex-col gap-2">
+        <div v-for="(_, i) in form.assessments" :key="i" class="flex items-center gap-2">
+          <input
+            v-model="form.assessments[i]"
+            :aria-label="`Kurskontrolle ${i + 1}`"
+            type="text"
+            maxlength="100"
+            :disabled="saving"
+            placeholder="z. B. Schriftliche Prüfung"
+            class="focus:outline-1 outline-[var(--primary-color)] w-full rounded-xl border border-[color:var(--border-color)] bg-[color:var(--surface-color)] px-4 py-3 text-base text-[color:var(--text-color)] placeholder:text-[color:var(--text-color-light)]"
+          />
           <button
             type="button"
             :disabled="saving"
-            @click.stop="onClose"
-            class="lift-hover cursor-pointer transition duration-75 rounded-xl border border-[color:var(--border-color)] bg-[color:var(--surface-color)] hover:bg-[color:var(--hover-light-color)] h-[50px] px-5 text-[15px] font-semibold text-[color:var(--primary-color)]"
+            :aria-label="`Kurskontrolle ${i + 1} entfernen`"
+            @click="form.assessments.splice(i, 1)"
+            class="p-2 cursor-pointer text-[var(--error-color)] disabled:opacity-50"
           >
-            Abbrechen
-          </button>
-          <button
-            type="submit"
-            :disabled="!canSave"
-            class="lift-hover cursor-pointer inline-flex items-center gap-1 rounded-xl bg-[color:var(--primary-color)] h-[50px] px-5 text-[15px] font-semibold text-[color:var(--text-color-white)] disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            <Svg>
-              <i class="fa-solid fa-check"></i>
-            </Svg>
-            {{ saving ? 'Wird gespeichert …' : 'Änderungen speichern' }}
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
           </button>
         </div>
-        <p v-if="validationError" role="alert" class="text-[var(--error-color)] text-xs my-2">
-          {{ validationError }}
-        </p>
-        <slot></slot>
       </div>
-    </form>
-  </div>
+      <button
+        type="button"
+        :disabled="saving"
+        @click="addAssessment"
+        class="hover:text-[var(--secondary-color)] cursor-pointer select-none mt-3 flex items-center gap-1 text-[15px] font-semibold text-[color:var(--primary-color)] disabled:opacity-50"
+      >
+        <i class="fa-solid fa-plus" aria-hidden="true"></i>
+        Kurskontrolle hinzufügen
+      </button>
+    </div>
+    <p v-if="validationError" role="alert" class="text-[var(--error-color)] text-xs my-2">
+      {{ validationError }}
+    </p>
+    <slot />
+  </PopUpLayout>
 </template>

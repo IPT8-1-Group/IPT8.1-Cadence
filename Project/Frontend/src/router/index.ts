@@ -36,52 +36,30 @@ const router = createRouter({
       meta: { requiresAuth: false },
     },
     {
-      name: 'Dashboard',
-      path: '/dashboard',
-      component: DashboardView,
-      meta: { requiresAuth: true },
+      path: '',
+      meta: { requiresAuth: true, userOnly: true },
+      children: [
+        { name: 'Dashboard', path: '/dashboard', component: DashboardView },
+        { name: 'Modules', path: '/modules', component: ModulesView },
+        { name: 'ModuleDetail', path: '/moduledetail/:id', component: ModuleDetailView },
+        { name: 'DetailedPlanning', path: '/detailedplanning/:id', component: DetailedPlanningView },
+        { name: 'OutlinePlanning', path: '/outlinePlanning/:id', component: OutlinePlanningView },
+      ],
     },
     {
-      name: 'Modules',
-      path: '/modules',
-      component: ModulesView,
-      meta: { requiresAuth: true },
-    },
-    {
-      name: 'ModuleDetail',
-      path: '/moduledetail/:id',
-      component: ModuleDetailView,
-      meta: { requiresAuth: true },
-    },
-    {
-      name: 'RegistrationRequest',
-      path: '/registrationrequest',
-      component: RegistrationRequestsView,
-      meta: { requiresAuth: true },
+      path: '/admin',
+      redirect: { name: 'RegistrationRequest' },
+      meta: { requiresAuth: true, adminOnly: true },
+      children: [
+        { name: 'RegistrationRequest', path: '/registrationrequest', component: RegistrationRequestsView },
+        { name: 'Users', path: '/users', component: UsersView },
+      ],
     },
     {
       name: 'SetPassword',
       path: '/set-password',
       component: SetPasswordView,
       meta: { requiresAuth: false },
-    },
-    {
-      name: 'Users',
-      path: '/users',
-      component: UsersView,
-      meta: { requiresAuth: true },
-    },
-    {
-      name: 'DetailedPlanning',
-      path: '/detailedplanning/:id',
-      component: DetailedPlanningView,
-      meta: { requiresAuth: true },
-    },
-    {
-      name: 'OutlinePlanning',
-      path: '/outlinePlanning/:id',
-      component: OutlinePlanningView,
-      meta: { requiresAuth: true },
     },
     {
       name: 'Settings',
@@ -98,23 +76,26 @@ const router = createRouter({
   ],
 })
 
-router.beforeEach(async (to) => {
+router.beforeEach((to) => {
   const authStore = useAuthStore()
 
-  if (!authStore.isAuth) {
-    try {
-      await authStore.verify()
-    } catch (err) {
-      return '/login'
-    }
-  }
-
-  if (to.path === '/' && authStore.isAuth) {
-    return '/dashboard'
-  }
-
+  // main.ts restores the JWT session and profile before installing the router.
   if (to.meta.requiresAuth && !authStore.isAuth) {
-    return '/login'
+    return { name: 'Login' }
+  }
+
+  const home = authStore.isAdmin ? 'RegistrationRequest' : 'Dashboard'
+
+  if (authStore.isAuth && (to.name === 'Landingpage' || to.name === 'Login')) {
+    return { name: home }
+  }
+
+  if (to.meta.adminOnly && !authStore.isAdmin) {
+    return { name: 'Dashboard' }
+  }
+
+  if (to.meta.userOnly && authStore.isAdmin) {
+    return { name: 'RegistrationRequest' }
   }
 })
 

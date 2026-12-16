@@ -12,8 +12,9 @@ export type ModuleListItem = ModuleFields & {
 }
 
 export type Module = ModuleFields & {
-  externalUrl: null
+  externalUrl: string | null
   learningObjectives: string[]
+  assessments: string[]
 }
 
 export type ModuleStatistics = {
@@ -59,4 +60,9 @@ export type CreateModuleRequestALearningObj = CreateModuleRequest & {
 
 export type PatchModuleRequest = Partial<CreateModuleRequest> & {
   externalUrl?: string | null
+  assessments?: string[]
+}
+
+export type UpdateModuleRequest = PatchModuleRequest & {
+  assessments: string[]
 }

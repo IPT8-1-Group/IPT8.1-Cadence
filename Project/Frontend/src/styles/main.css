@@ -1,11 +1,26 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 * {
   box-sizing: border-box;
 }
 
 html{
   scroll-behavior: smooth;
+}
+
+@media (max-width: 767px) {
+  html {
+    font-size: 14px;
+  }
+}
+
+@media (min-width: 1536px) {
+  html {
+    font-size: 18px;
+    --spacing: 0.3rem;
+  }
 }
 
 body {
@@ -26,6 +41,14 @@ body {
 ::-webkit-scrollbar {
   width: 5px;
 }
+
+@media (max-width: 767px) {
+  ::-webkit-scrollbar:horizontal {
+    height: 0px;
+   
+  }
+}
+
 
 ::-webkit-scrollbar-track {
   background: var(--background-color);

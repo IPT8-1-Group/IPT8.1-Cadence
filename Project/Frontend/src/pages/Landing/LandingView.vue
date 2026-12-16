@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { onBeforeUnmount, onMounted } from 'vue'
 import LandingNavbar from '@/components/layout/LandingNavbar.vue'
+import LandingFooter from '@/components/layout/FooterLanding.vue'
 
 let observer: IntersectionObserver | null = null
 
@@ -79,7 +80,7 @@ const dayTopics = [
 ]
 const dayRows: OutlineScheduleRow[] = dayTopics.map((topic) => ({
   key: `topic-${topic.id}`,
-  topic: { ...topic, fk_course: 1 },
+  topic: { ...topic, fk_course: null, fk_module: 1, day_index: 0, position: topic.id - 1 },
   topics: new Map(),
   sessions: new Map(),
 }))
@@ -470,6 +471,8 @@ onBeforeUnmount(() => window.clearInterval(demoTimer))
         </div>
       </section>
     </main>
+
+    <LandingFooter/>
   </div>
 </template>
 

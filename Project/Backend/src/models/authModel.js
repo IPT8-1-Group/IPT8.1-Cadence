@@ -1,4 +1,4 @@
-const pool = require('../confing/database');
+const pool = require('../config/database');
 
 async function findUserByEmail(email) {
   const [users] = await pool.query('SELECT * FROM `User` WHERE email = ?', [email]);

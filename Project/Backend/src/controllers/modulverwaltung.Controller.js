@@ -172,13 +172,12 @@ exports.deleteModule = async (req, res) => {
     if (result === "not_found") {
       return sendError(res, 404, "NOT_FOUND", "Modul nicht gefunden.");
     }
-    // ich bin mir nicht ganz sicher ob du es so gement hatst mit dme eror code 409
     if (result === "not_empty") {
       return sendError(
         res,
         409,
         "MODULE_NOT_EMPTY",
-        "Module mit Kursen können nicht gelöscht werben.",
+        "Module mit Kursen können nicht gelöscht werden.",
       );
     }
     return res.status(204).end();

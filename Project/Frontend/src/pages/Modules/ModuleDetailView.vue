@@ -5,7 +5,7 @@ import SectionComp from '@/components/ui/SectionComp.vue'
 import { useModuleStore } from '@/stores/moduleStore.ts'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
-import type { ModuleDetail, PatchModuleRequest } from '@/types/module.ts'
+import type { ModuleDetail, UpdateModuleRequest } from '@/types/module.ts'
 import { getModuleIcon } from '@/utils/moduleIcon.ts'
 import SwitchButton from '@/components/modules/SwitchButton.vue'
 import PushInNotification from '@/components/ui/PushInNotification.vue'
@@ -37,7 +37,7 @@ function closeUpdateModule() {
   updateModuleError.value = null
 }
 
-async function onUpdateModule(module: PatchModuleRequest) {
+async function onUpdateModule(module: UpdateModuleRequest) {
   if (!moduleData.value || updateModuleIsSaving.value) return
   updateModuleIsSaving.value = true
   updateModuleError.value = null
@@ -151,6 +151,8 @@ function removeLearningObjective(index: number) {
       :title="moduleData.title"
       :description="moduleData.description"
       :learning-objectives="moduleData.learningObjectives"
+      :external-url="moduleData.externalUrl"
+      :assessments="moduleData.assessments"
       :saving="updateModuleIsSaving"
       @close="closeUpdateModule"
       @update="onUpdateModule"

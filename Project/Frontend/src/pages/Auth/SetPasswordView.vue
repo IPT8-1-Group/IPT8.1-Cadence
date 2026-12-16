@@ -4,6 +4,7 @@ import Svg from '@/components/ui/Svg.vue'
 import { computed, ref } from 'vue'
 import { useAuthStore } from '@/stores/authStore.ts'
 import { useRoute } from 'vue-router'
+import BgAuth from '@/components/ui/BgAuth.vue'
 
 const route = useRoute()
 const token = computed(() => {
@@ -48,11 +49,7 @@ async function onSetPassword() {
   </header>
 
   <section class="flex min-h-screen items-center justify-center px-6 py-12">
-    <img
-      src="../../assets/images/bg-auth.svg"
-      alt="background image login page"
-      class="fixed inset-x-0 bottom-0 -z-1"
-    />
+    <BgAuth></BgAuth>
 
     <div class="w-full max-w-md">
       <form

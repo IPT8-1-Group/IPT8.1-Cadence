@@ -102,7 +102,7 @@ async function changePassword(userId, oldPassword, newPassword) {
   if (!user) return { success: false, error: 'Benutzer nicht gefunden' };
 
   // Password-Hash ermitteln
-  const [rows] = await require('../confing/database').query('SELECT password_hash FROM `User` WHERE id = ?', [userId]);
+  const [rows] = await require('../config/database').query('SELECT password_hash FROM `User` WHERE id = ?', [userId]);
   if (!rows.length) return { success: false, error: 'Benutzer nicht gefunden' };
 
   const currentHash = rows[0].password_hash;

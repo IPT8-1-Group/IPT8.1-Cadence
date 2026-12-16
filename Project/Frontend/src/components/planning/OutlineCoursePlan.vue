@@ -2,13 +2,13 @@
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import Svg from '@/components/ui/Svg.vue'
 import Divider from '@/components/ui/Divider.vue'
+import PopUpLayout from '@/components/layout/PopUpLayout.vue'
 import OutlineClassSchedule from './OutlineClassSchedule.vue'
 import {
   createCourseDayApi,
   deleteCourseDayApi,
   getCourseDaysApi,
   updateCourseDayApi,
-  updateCourseAssessmentApi,
 } from '@/api/course.api'
 import {
   createGrobplanungApi,
@@ -47,7 +47,11 @@ const props = defineProps<{
   selectedWeekdays?: string[]
 }>()
 const week = defineModel<string | null>('week', { required: true })
-const emit = defineEmits<{ busy: [value: boolean]; addClass: []; dayCount: [value: number] }>()
+const emit = defineEmits<{
+  busy: [value: boolean]
+  addClass: []
+  dayCount: [value: number]
+}>()
 
 type Editor =
   | {
@@ -67,7 +71,6 @@ type Editor =
       courseId: number
       logicalDayIndex: number | null
     }
-  | { kind: 'assessment'; value: string }
 
 const moduleOutlines = ref<Grobplanung[]>([])
 const storedPlans = shallowRef(new Map<number, OutlineClassPlan>())
@@ -97,16 +100,22 @@ let active = true
 onBeforeUnmount(() => {
   active = false
 })
-const assessment = ref<string | null>(null)
 const editor = ref<Editor | null>(null)
 const editingClass = computed(() => {
   const form = editor.value
   return form?.kind === 'day' || form?.kind === 'topic'
-    ? (form.kind === 'topic' ? props.module.title : props.courses.find((course) => course.id === form.courseId)?.title)
+    ? form.kind === 'topic'
+      ? props.module.title
+      : props.courses.find((course) => course.id === form.courseId)?.title
     : undefined
 })
-const editorForm = ref<HTMLFormElement | null>(null)
-watch(editorForm, (form) => form?.querySelector('input')?.focus())
+const editorTitle = computed(() => {
+  const form = editor.value
+  if (form?.kind === 'day')
+    return form.id === null ? 'Kurstag hinzufügen' : 'Kurstag bearbeiten - ' + editingClass.value
+  if (form?.kind === 'topic') return form.id === null ? 'Kurs hinzufügen' : 'Thema bearbeiten'
+  return 'Planung bearbeiten'
+})
 const busy = ref(false)
 const loadError = ref('')
 const actionError = ref('')
@@ -122,9 +131,13 @@ const authStore = useAuthStore()
 const contentStorageKey = computed(
   () => `cadence.outline-content.${authStore.user?.id ?? 'local'}.${props.module.id}`,
 )
-const contentRows = computed(() => buildModuleOutlineRows(
-  moduleOutlines.value.filter(topic => !hiddenTopics.value.has(topic.id)), props.courses, plans.value,
-))
+const contentRows = computed(() =>
+  buildModuleOutlineRows(
+    moduleOutlines.value.filter((topic) => !hiddenTopics.value.has(topic.id)),
+    props.courses,
+    plans.value,
+  ),
+)
 const dayNames = computed(() => props.selectedWeekdays ?? days.value.map(() => ''))
 const resolvedPositions = computed(() =>
   resolveContentPositions(contentRows.value, plans.value, []),
@@ -133,14 +146,27 @@ const planningGroups = computed(() =>
   buildOutlineGroups(contentRows.value, plans.value, dayNames.value, resolvedPositions.value),
 )
 
-watch(planningGroups, groups => emit('dayCount', groups.filter(group => group.dayIndex !== null).length), { immediate: true })
+watch(
+  planningGroups,
+  (groups) => emit('dayCount', groups.filter((group) => group.dayIndex !== null).length),
+  { immediate: true },
+)
 
 async function persistContentPositions(positions: OutlineContentPosition[]) {
-  await saveModuleOutlineLayoutApi(props.module.id, positions.flatMap(item =>
-    item.outlineIds.map(outlineId => ({ outlineId, dayIndex: item.dayIndex, position: item.position })),
-  ))
-  const byId = new Map(positions.flatMap(item => item.outlineIds.map(id => [id, item] as const)))
-  moduleOutlines.value = moduleOutlines.value.map(topic => {
+  await saveModuleOutlineLayoutApi(
+    props.module.id,
+    positions.flatMap((item) =>
+      item.outlineIds.map((outlineId) => ({
+        outlineId,
+        dayIndex: item.dayIndex,
+        position: item.position,
+      })),
+    ),
+  )
+  const byId = new Map(
+    positions.flatMap((item) => item.outlineIds.map((id) => [id, item] as const)),
+  )
+  moduleOutlines.value = moduleOutlines.value.map((topic) => {
     const item = byId.get(topic.id)
     return item ? { ...topic, day_index: item.dayIndex, position: item.position } : topic
   })
@@ -148,10 +174,15 @@ async function persistContentPositions(positions: OutlineContentPosition[]) {
 
 async function moveContent(request: MoveOutlineContentRequest) {
   if (locked.value) return
-  const previous = resolvedPositions.value.map(item => ({ ...item, outlineIds: [...item.outlineIds] }))
+  const previous = resolvedPositions.value.map((item) => ({
+    ...item,
+    outlineIds: [...item.outlineIds],
+  }))
   const next = moveOutlineContent(planningGroups.value, resolvedPositions.value, request)
   if (JSON.stringify(previous) === JSON.stringify(next)) return
-  await save(async () => { await persistContentPositions(next) }, 'Inhalt verschoben.')
+  await save(async () => {
+    await persistContentPositions(next)
+  }, 'Inhalt verschoben.')
 }
 
 function addUnassignedTopic() {
@@ -180,13 +211,14 @@ async function fetchClassPlan(id: number): Promise<OutlineClassPlan> {
 async function refresh() {
   const [outlines, results] = await Promise.all([
     getModuleOutlinesApi(props.module.id),
-    Promise.all(props.courses.map(async course => [course.id, await fetchClassPlan(course.id)] as const)),
+    Promise.all(
+      props.courses.map(async (course) => [course.id, await fetchClassPlan(course.id)] as const),
+    ),
   ])
   if (!active) return
   moduleOutlines.value = outlines
   const result = new Map<number, OutlineClassPlan>(results)
   storedPlans.value = result
-  assessment.value = props.courses.find(course => course.id === props.courseId)?.assessment ?? null
 
   if (!week.value) {
     const dates = Array.from(result.values()).flatMap((plan) =>
@@ -352,11 +384,6 @@ function submit() {
           : updateGrobplanungApi(id, data),
       'Thema gespeichert.',
     )
-  } else if (form.kind === 'assessment') {
-    void save(
-      () => updateCourseAssessmentApi(props.courseId!, form.value.trim() || null),
-      'Kurskontrolle gespeichert.',
-    )
   }
 }
 
@@ -396,7 +423,7 @@ function removeEditingDay() {
   if (day) removeDay(day)
 }
 function removeTopic(id: number) {
-  const topic = moduleOutlines.value.find(topic => topic.id === id)
+  const topic = moduleOutlines.value.find((topic) => topic.id === id)
   if (!topic || busy.value || hiddenTopics.value.has(id)) return
   const currentUser = authStore.user?.id
   hiddenTopics.value.add(id)
@@ -520,17 +547,11 @@ const button =
       </div>
       <Divider color="var(--border-color)" class="my-3" />
       <div class="grid grid-cols-1 items-center gap-2 sm:grid-cols-3">
-        <span class="font-semibold text-[var(--text-color-light)]">Kurskontrolle</span>
-        <button
-          type="button"
-          :class="button"
-          :disabled="locked"
-          class="flex items-center gap-1 text-left sm:col-span-2"
-          @click="openEditor({ kind: 'assessment', value: assessment ?? '' })"
-        >
-          <Svg><i class="fa-regular fa-file"></i></Svg>
-          {{ assessment || 'Kurskontrolle erfassen' }}
-        </button>
+        <span class="font-semibold text-[var(--text-color-light)]">Kurskontrollen</span>
+        <ul v-if="module.assessments?.length" class="sm:col-span-2 list-disc pl-5 text-sm break-words">
+          <li v-for="(assessment, i) in module.assessments" :key="i">{{ assessment }}</li>
+        </ul>
+        <span v-else class="sm:col-span-2 text-sm text-[var(--text-color-light)]">Keine Kurskontrollen erfasst.</span>
       </div>
     </section>
 
@@ -556,30 +577,19 @@ const button =
         @add-day="addDayForClass"
       />
 
-      <form
+      <PopUpLayout
         v-if="editor"
-        ref="editorForm"
-        class="mt-4 rounded-lg border border-[var(--border-color)] bg-[var(--background-color)] p-4"
-        @submit.prevent="submit"
-        @keydown.esc.prevent="closeEditor"
+        :title="editorTitle"
+        submit-icon="fa-check"
+        :submit-text="busy ? 'Wird gespeichert …' : 'Speichern'"
+        :busy="busy"
+        @submit="submit"
+        @close="closeEditor"
       >
-        <fieldset :disabled="busy">
-          <legend class="mb-2 text-sm font-semibold">
-            <template v-if="editor.kind === 'day'">{{
-              editor.id === null ? 'Kurstag hinzufügen' : 'Kurstag bearbeiten · ' + editingClass
-            }}</template>
-            <template v-else-if="editor.kind === 'topic'">{{
-              (editor.id === null ? 'Thema hinzufügen' : 'Thema bearbeiten') + ' · ' + editingClass
-            }}</template>
-            <template v-else-if="editor.kind === 'assessment'">Kurskontrolle bearbeiten</template>
-          </legend>
-          <p v-if="actionError" role="alert" class="mb-2 text-sm text-[var(--error-color)]">
-            {{ actionError }}
-          </p>
-
+        <fieldset :disabled="busy" class="min-w-0">
           <div v-if="editor.kind === 'day'" class="flex flex-wrap gap-3">
             <label class="grid gap-1 text-sm">
-              Datum (optional)
+              Datum
               <input v-model="editor.fields.date" type="date" max="2038-01-19" :class="field" />
             </label>
             <label class="grid gap-1 text-sm"
@@ -605,41 +615,35 @@ const button =
               <textarea v-model="editor.desc" rows="2" maxlength="255" :class="field" />
             </label>
           </div>
-          <label v-else-if="editor.kind === 'assessment'" class="grid max-w-lg gap-1 text-sm">
-            Bezeichnung
-            <input
-              v-model="editor.value"
-              maxlength="100"
-              placeholder="z. B. Theoretische Prüfung"
-              :class="field"
-            />
-          </label>
-          <div class="mt-3 flex flex-wrap gap-2">
-            <button type="submit" :class="button" class="bg-[var(--secondary-color-light)]!">
-              Speichern
-            </button>
-            <button type="button" :class="button" @click="closeEditor">Abbrechen</button>
-            <button
-              v-if="editor.kind === 'day' && editor.id !== null"
-              type="button"
-              :class="button"
-              class="text-[var(--error-color)]"
-              @click="removeEditingDay"
-            >
-              Unterrichtstermin löschen
-            </button>
-            <button
-              v-if="editor.kind === 'topic' && editor.id !== null"
-              type="button"
-              :class="button"
-              class="text-[var(--error-color)]"
-              @click="removeTopic(editor.id)"
-            >
-              Thema löschen
-            </button>
-          </div>
+
         </fieldset>
-      </form>
+        <template #actions>
+          <button
+            v-if="editor.kind === 'day' && editor.id !== null"
+            type="button"
+            :disabled="busy"
+            :class="button"
+            class="text-[var(--error-color)]"
+            @click="removeEditingDay"
+          >
+            Unterrichtstermin löschen
+          </button>
+          <button
+            v-if="editor.kind === 'topic' && editor.id !== null"
+            type="button"
+            :disabled="busy"
+            :class="button"
+            class="lift-hover cursor-pointer transition duration-75 rounded-xl border border-[var(--error-color)]! bg-[var(--surface-color)]! hover:border-[var(--error-color)] hover:bg-[var(--error-color-light)] h-[50px] px-5 text-[15px] font-semibold text-[color:var(--error-color)]"
+            @click="removeTopic(editor.id)"
+          >
+            Thema löschen
+          </button>
+        </template>
+
+        <p v-if="actionError" role="alert" class="mb-2 text-sm text-[var(--error-color)]">
+          {{ actionError }}
+        </p>
+      </PopUpLayout>
 
       <p v-if="courses.length && !days.length" class="mt-3 text-sm text-[var(--text-color-light)]">
         Für diese Klasse sind noch keine Kurstage erfasst.
