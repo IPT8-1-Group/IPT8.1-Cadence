@@ -139,14 +139,7 @@ exports.patchModule = async (req, res) => {
       "moduleId muss eine positive Ganzzahl sein.",
     );
   }
-  if (Object.hasOwn(req.body, "externalUrl")) {
-    return sendError(
-      res,
-      501,
-      "MODULE_FIELD_UNSUPPORTED",
-      "externalUrl kann mit dem vorhandenen Datenbankschema nicht gespeichert werden.",
-    );
-  }
+
   try {
     const module = await moduleModel.patchModule(id, req.body);
     if (!module)
