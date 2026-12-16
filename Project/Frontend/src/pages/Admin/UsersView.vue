@@ -181,17 +181,18 @@ async function submitCreate() {
 
   <SectionComp>
     <div class="px-4 py-8 sm:px-8">
-      <header class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-6">
-        <div class="flex items-center gap-4 min-w-0">
-          <div
-            class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center shrink-0 bg-[var(--primary-color-light)] text-[var(--primary-color)]"
-          >
-            <i class="fa-solid fa-user-group text-xl sm:text-2xl"></i>
-          </div>
-          <h1 class="text-2xl sm:text-3xl font-bold text-[var(--primary-color)] truncate">
-            Benutzerverwaltung
-          </h1>
-        </div>
+      <header class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-6 ">
+       <div class="flex items-center justify-center sm:justify-start gap-4 min-w-0">
+  <div
+    class="hidden sm:flex w-14 h-14 rounded-2xl items-center justify-center shrink-0 bg-[var(--primary-color-light)] text-[var(--primary-color)]"
+  >
+    <i class="fa-solid fa-user-group text-2xl"></i>
+  </div>
+
+  <h1 class="text-2xl sm:text-3xl font-bold text-[var(--primary-color)] truncate">
+    Benutzer
+  </h1>
+</div>
 
         <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
           <label
