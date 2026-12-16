@@ -38,7 +38,7 @@ test-backend:
 	docker compose run --rm backend npm test
 
 test-db:
-	docker compose exec -T db sh -c "mariadb -u $$MARIADB_USER -p$$MARIADB_PASSWORD $$MARIADB_DATABASE" < Database/test.sql
+	docker compose exec -T db sh -c "mariadb --batch --raw --skip-column-names -u $$MARIADB_USER -p$$MARIADB_PASSWORD $$MARIADB_DATABASE" < Database/test.sql
 
 test: test-backend test-frontend test-db
 
