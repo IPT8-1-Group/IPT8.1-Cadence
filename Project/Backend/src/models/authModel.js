@@ -144,17 +144,37 @@ async function findPendingAccessRequestByEmail(email) {
   return rows[0];
 }
 
+async function reopenExpiredAccessRequests() {
+  await pool.query(
+    `UPDATE AccessRequest ar
+     JOIN \`User\` u ON u.email = ar.email
+     SET ar.status = 'pending'
+     WHERE ar.status = 'approved'
+       AND u.reset_token IS NOT NULL
+       AND u.reset_token_expires < NOW()`
+  );
+}
+
 async function getAllAccessRequests() {
+  await reopenExpiredAccessRequests();
   const [rows] = await pool.query(
-    'SELECT id, first_name AS firstName, last_name AS lastName, email, institution, job_title AS jobTitle, additional_info AS additionalInformation, status, created_at AS createdAt FROM AccessRequest ORDER BY created_at DESC'
+    `SELECT ar.id, ar.first_name AS firstName, ar.last_name AS lastName, ar.email,
+            ar.institution, ar.job_title AS jobTitle, ar.additional_info AS additionalInformation,
+            ar.status, ar.created_at AS createdAt,
+            (u.reset_token IS NOT NULL AND u.reset_token_expires < NOW()) AS linkExpired
+     FROM AccessRequest ar
+     LEFT JOIN \`User\` u ON u.email = ar.email
+     ORDER BY ar.created_at DESC`
   );
   return rows.map((r) => ({
     ...r,
     funktion: r.jobTitle,
+    linkExpired: Boolean(r.linkExpired),
   }));
 }
 
 async function getAccessRequestById(id) {
+  await reopenExpiredAccessRequests();
   const [rows] = await pool.query('SELECT * FROM AccessRequest WHERE id = ?', [id]);
   if (!rows[0]) return null;
   const req = rows[0];

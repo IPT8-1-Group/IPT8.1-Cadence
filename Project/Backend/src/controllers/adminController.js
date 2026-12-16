@@ -31,6 +31,10 @@ async function updateUser(req, res) {
     return sendError(res, 404, 'USER_NOT_FOUND', 'Das Benutzerkonto wurde nicht gefunden.');
   }
 
+  if (Number(id) === req.user.id && active !== undefined && Boolean(active) !== Boolean(user.active)) {
+    return sendError(res, 400, 'SELF_DEACTIVATION_FORBIDDEN', 'Der eigene Aktivstatus kann nicht geändert werden.');
+  }
+
   // Wenn ein Konto deaktiviert wird, muessen aktive Sitzungen sofort beendet werden
   if (active === false) {
     await authModel.deleteTokensForUser(id);
