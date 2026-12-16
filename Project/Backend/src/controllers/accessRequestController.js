@@ -2,11 +2,28 @@ const authModel = require('../models/authModel');
 const authService = require('../services/authService');
 const { isValidEmail } = require('../utils/validators');
 const sendError = require('../utils/apiError');
+const mailService = require('../services/mailService');
+
+
+async function trySendApprovalMail(request, resetToken) {
+  try {
+    await mailService.sendAccessApprovedMail({
+      email: request.email,
+      firstName: request.first_name,
+      lastName: request.last_name,
+      token: resetToken,
+    });
+    return { emailSent: true };
+  } catch (err) {
+    console.error(`Freigabe-Mail an ${request.email} fehlgeschlagen:`, err.message);
+    return { emailSent: false, emailError: 'Die E-Mail konnte nicht versendet werden.Bitte den Link manuell weitergeben.' };
+  }
+}
 
 async function submitRequest(req, res) {
   const body = req.body || {};
-  const { firstName, lastName, email,institution, additionalInformation } = body;
-  const jobTitleValue = body.jobTitle || body.job_title|| body.funktion|| body.function||'';
+  const { firstName, lastName, email, institution, additionalInformation } = body;
+  const jobTitleValue = body.jobTitle || body.job_title || body.funktion || body.function || '';
   const jobTitle = typeof jobTitleValue === 'string' ? jobTitleValue.trim() : '';
 
   if ([firstName, lastName, email, institution, jobTitle].some((value) => typeof value !== 'string' || !value.trim())) {
@@ -71,10 +88,12 @@ async function approveRequest(req, res) {
     if (expired) {
       const resetToken = await authService.createPasswordResetToken(user.id);
       await authModel.updateAccessRequestStatus(id, 'approved');
+      const mailResult = await trySendApprovalMail(request, resetToken);
       return res.json({
         message: 'Zugangsanfrage erneut genehmigt und neuer Passwort-Link erstellt',
+        ...mailResult,
         setPasswordToken: resetToken,
-        setPasswordLink: `/set-password?token=${resetToken}`,
+        setPasswordLink: mailService.buildSetPasswordLink(resetToken),
       });
     }
     await authModel.updateAccessRequestStatus(id, 'approved');
@@ -97,10 +116,12 @@ async function approveRequest(req, res) {
   const resetToken = await authService.createPasswordResetToken(userId);
   await authModel.updateAccessRequestStatus(id, 'approved');
 
+  const mailResult = await trySendApprovalMail(request, resetToken);
   res.json({
     message: 'Zugangsanfrage genehmigt und Benutzer erstellt',
+    ...mailResult,
     setPasswordToken: resetToken,
-    setPasswordLink: `/set-password?token=${resetToken}`,
+    setPasswordLink: mailService.buildSetPasswordLink(resetToken),
   });
 }
 
