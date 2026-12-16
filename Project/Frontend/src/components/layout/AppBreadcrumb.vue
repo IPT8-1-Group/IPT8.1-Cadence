@@ -10,10 +10,6 @@ const crumbs = computed<Crumb[]>(() => {
   const id = route.params.id
   const moduleId = typeof id === 'string' && id ? id : null
 
-  if (route.name === 'Dashboard') return [{ label: 'Dashboard' }]
-  if (route.name === 'Modules') return [{ label: 'Module' }]
-  if (route.name === 'Settings') return [{ label: 'Einstellungen' }]
-
   if (route.name === 'ModuleDetail') {
     return [{ label: 'Module', to: '/modules' }, { label: 'Übersicht' }]
   }
@@ -40,13 +36,17 @@ const crumbs = computed<Crumb[]>(() => {
 
 <template>
   <nav
-    v-if="crumbs.length"
+    v-if="crumbs.length > 1"
     aria-label="Breadcrumb"
-    class="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 pt-1.5 -mb-5"
+    class="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 my-4"
   >
-    <ol class="flex flex-wrap items-center gap-1.5 text-sm text-[var(--text-color-light)]">
-      <li v-for="(crumb, index) in crumbs" :key="index" class="flex items-center gap-1.5">
-        <span aria-hidden="true">/</span>
+    <ol class="flex flex-wrap items-center gap-2 text-sm text-[var(--text-color-light)]">
+      <li v-for="(crumb, index) in crumbs" :key="index" class="flex items-center gap-2">
+        <i
+          v-if="index > 0"
+          class="fa-solid fa-chevron-right text-[10px]"
+          aria-hidden="true"
+        ></i>
         <RouterLink
           v-if="crumb.to"
           :to="crumb.to"
