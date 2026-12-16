@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import NavbarLayout from '@/components/layout/NavbarLayout.vue'
+import AppBreadcrumb from '@/components/layout/AppBreadcrumb.vue'
 </script>
 
 <template>
@@ -24,6 +25,7 @@ import NavbarLayout from '@/components/layout/NavbarLayout.vue'
       <span>Module</span>
     </RouterLink>
   </NavbarLayout>
+  <AppBreadcrumb />
 </template>
 
 <style scoped>

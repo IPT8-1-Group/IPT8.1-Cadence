@@ -536,6 +536,7 @@ async function sendCreateCourse(data: CreateCourseRequest, schedule?: CourseSche
               </p>
               <button
                 type="button"
+                aria-label="Kurskontrollen bearbeiten"
                 :disabled="
                   !moduleData || planningLocked || isCreateCoursesVisible || moduleEditSaving
                 "

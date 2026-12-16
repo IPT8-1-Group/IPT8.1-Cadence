@@ -3,6 +3,7 @@ import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import App from '../App.vue'
+import AppBreadcrumb from '@/components/layout/AppBreadcrumb.vue'
 import router from '@/router'
 import { useAuthStore } from '@/stores/authStore.ts'
 import type { UserRole } from '@/types/auth.ts'
@@ -55,5 +56,27 @@ describe('App & Router', () => {
     auth.user = makeUser('admin')
     await router.push('/users')
     expect(router.currentRoute.value.name).toBe('Users')
+  })
+
+  it('zeigt klickbare Breadcrumbs fuer Modul-Seiten', async () => {
+    const r = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { name: 'Modules', path: '/modules', component: { template: '<div />' } },
+        { name: 'ModuleDetail', path: '/moduledetail/:id', component: { template: '<div />' } },
+        { name: 'OutlinePlanning', path: '/outlinePlanning/:id', component: { template: '<div />' } },
+        { name: 'DetailedPlanning', path: '/detailedplanning/:id', component: { template: '<div />' } },
+      ],
+    })
+    await r.push('/outlinePlanning/5')
+    await r.isReady()
+
+    const wrapper = mount(AppBreadcrumb, { global: { plugins: [r] } })
+    expect(wrapper.text()).toContain('Module')
+    expect(wrapper.text()).toContain('Übersicht')
+    expect(wrapper.text()).toContain('Grobplanung')
+
+    const links = wrapper.findAll('a')
+    expect(links.map((l) => l.attributes('href'))).toEqual(['/modules', '/moduledetail/5'])
   })
 })
