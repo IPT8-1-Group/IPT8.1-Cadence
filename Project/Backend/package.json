@@ -2,9 +2,10 @@
   "name": "backend",
   "version": "1.0.0",
   "scripts": {
+    "lint": "eslint .",
     "start": "node src/server.js",
     "dev": "node src/server.js",
-    "test": "node --test tests/*.test.js",
+    "test": "node --test \"tests/**/*.test.js\"",
     "test:unit": "node --test tests/unit.test.js",
     "setup-admin": "node src/scripts/setupAdmin.js"
   },
@@ -20,9 +21,13 @@
     "winston-transport": "^4.9.0"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.5",
     "@types/winston": "^2.4.4",
+    "eslint": "^10.17.0",
+    "eslint-plugin-vue": "^10.13.0",
+    "globals": "^17.15.0",
     "typescript": "^7.0.2"
   }
 }

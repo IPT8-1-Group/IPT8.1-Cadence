@@ -14,9 +14,9 @@ fall('E2E-001', 'P1', 'I', 'Zugang bis Anmeldung', (v) => {
     const { setPasswordLink } = erwarte(await genehmigen(id), 200);
     const token = new URL(mails[0].text.match(/http\S+/)[0]).searchParams.get('token');
     assert.equal(token, new URL(setPasswordLink).searchParams.get('token'));
-    erwarte(await req('POST', '/api/auth/set-password', { token, password: 'MeinPass1' }, null), 200);
-    erwarte(await req('POST', '/api/auth/set-password', { token, password: 'Nochmal12' }, null), 400, 'RESET_LINK_INVALID');
-    const b = erwarte(await login(ANFRAGE.email, 'MeinPass1'), 200);
+    erwarte(await req('POST', '/api/auth/set-password', { token, password: 'MeinPass1!' }, null), 200);
+    erwarte(await req('POST', '/api/auth/set-password', { token, password: 'Nochmal12!' }, null), 400, 'RESET_LINK_INVALID');
+    const b = erwarte(await login(ANFRAGE.email, 'MeinPass1!'), 200);
     const { user } = erwarte(await req('GET', '/api/auth/me', undefined, null, { headers: { authorization: `Bearer ${b.token}` } }), 200);
     assert.deepEqual([user.firstName, user.lastName, user.institution, user.jobTitle, user.funktion, user.role], ['Nina', 'Neu', 'Schule N', 'Lehrerin', 'Lehrerin', 'user']);
     assert.equal((await eine('SELECT COUNT(*) n FROM `User` WHERE email = ?', [ANFRAGE.email])).n, 1);

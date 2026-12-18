@@ -72,7 +72,7 @@ function start(bereich) {
   console.warn = () => {};
   const app = require('../../../src/app');
   console.warn = warnung;
-  const pool = require('../../../src/confing/database');
+  const pool = require('../../../src/config/database');
 
   // Rate-Limits gelten je IP. Ohne x-test-ip erhält jeder Request eine eigene
   // IP, damit sich Tests nicht gegenseitig sperren.
@@ -83,6 +83,8 @@ function start(bereich) {
 
   // Alle Abfragen laufen über diesen Haken (für Fehlerinjektion usw.).
   let abfang = null;
+  let dbZeit = null;
+  const zeitSql = sql => dbZeit === null ? sql : sql.replace(/\bNOW\(\)/g, `FROM_UNIXTIME(${dbZeit})`);
   const ressourcen = { geholt: 0, freigegeben: 0 };
   const protokoll = [];
   const echt = { query: pool.query.bind(pool), getConnection: pool.getConnection.bind(pool) };
@@ -91,14 +93,14 @@ function start(bereich) {
     return abfang ? abfang(sql, params, weiter) : weiter();
   };
   pool.on('connection', (c) => c.query("SET time_zone = '+00:00'"));
-  pool.query = async (sql, p) => lauf(sql, p, () => echt.query(sql, p));
+  pool.query = async (sql, p) => lauf(sql, p, () => echt.query(zeitSql(sql), p));
   pool.getConnection = () => lauf('GETCONNECTION', [], async () => {
     const c = await echt.getConnection();
     ressourcen.geholt += 1;
     const original = {};
     for (const [methode, marke] of [['query'], ['beginTransaction', 'BEGIN'], ['commit', 'COMMIT'], ['rollback', 'ROLLBACK']]) {
       original[methode] = c[methode].bind(c);
-      c[methode] = async (sql, p) => lauf(marke || sql, p, () => original[methode](sql, p));
+      c[methode] = async (sql, p) => lauf(marke || sql, p, () => original[methode](typeof sql === 'string' ? zeitSql(sql) : sql, p));
     }
     const freigeben = c.release.bind(c);
     c.release = () => { ressourcen.freigegeben += 1; freigeben(); };
@@ -112,7 +114,7 @@ function start(bereich) {
     try {
       verwaltung = await mysql.createConnection({ ...DB, timezone: 'Z' });
     } catch (fehler) {
-      throw new Error(`Testdatenbank ${DB.host}:${DB.port} nicht erreichbar (${fehler.code}). Siehe tests/concept/README.md.`);
+      throw new Error(`Testdatenbank ${DB.host}:${DB.port} nicht erreichbar (${fehler.code}). Siehe tests/concept/README.md.`, { cause: fehler });
     }
     await schemaAnlegen(verwaltung, dbName);
     await verwaltung.query("SET time_zone = '+00:00'");
@@ -130,6 +132,7 @@ function start(bereich) {
   });
   beforeEach(async () => {
     abfang = null;
+    dbZeit = null;
     mails.length = 0;
     protokoll.length = 0;
     mailSteuerung.fehler = null;
@@ -315,18 +318,7 @@ function start(bereich) {
       return status;
     },
     // Führt pool.query() mit fest eingestellter Datenbankzeit aus (NOW() = sekunden).
-    dbZeit(sekunden) {
-      abfang = async (sql, p) => {
-        const c = await echt.getConnection();
-        try {
-          await c.query('SET timestamp = ?', [sekunden]);
-          return await c.query(sql, p);
-        } finally {
-          await c.query('SET timestamp = DEFAULT');
-          c.release();
-        }
-      };
-    },
+    dbZeit(sekunden) { dbZeit = Number(sekunden); },
     haken(fn) { abfang = fn; },
     aus() { abfang = null; },
   };

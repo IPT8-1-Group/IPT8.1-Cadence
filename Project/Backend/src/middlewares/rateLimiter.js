@@ -4,9 +4,14 @@ const sendError = require('../utils/apiError');
 function createRateLimiter(maxRequests = 10, windowMs = 60 * 1000) {
   const requests = new Map();
 
+  let nextCleanup = 0;
   return (req, res, next) => {
     const ip = req.ip || req.connection.remoteAddress || 'unknown';
     const now = Date.now();
+    if (now > nextCleanup) {
+      for (const [key, value] of requests) if (now > value.resetTime) requests.delete(key);
+      nextCleanup = now + windowMs;
+    }
 
     const record = requests.get(ip) || { count: 0, resetTime: now + windowMs };
 

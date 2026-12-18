@@ -35,18 +35,15 @@ async function updateUser(req, res) {
     return sendError(res, 400, 'SELF_DEACTIVATION_FORBIDDEN', 'Der eigene Aktivstatus kann nicht geändert werden.');
   }
 
-  // Wenn ein Konto deaktiviert wird, muessen aktive Sitzungen sofort beendet werden
-  if (active === false) {
-    await authModel.deleteTokensForUser(id);
+  if ((active !== undefined && typeof active !== 'boolean') ||
+      (role !== undefined && !['admin', 'user', 'teacher', 'student'].includes(role))) return sendError(res, 400, 'INVALID_USER', 'Ungültige Rolle oder Aktivstatus.');
+  for (const [value, limit] of [[firstName,100], [lastName,100], [institution,150], [jobTitle,100]]) {
+    if (value !== undefined && (typeof value !== 'string' || value.length > limit)) return sendError(res, 400, 'INVALID_PROFILE', 'Ungültige Profilangaben.');
   }
-
-  const updated = await authModel.updateUser(id, {
-    role,
-    active,
-    firstName,
-    lastName,
-    institution,
-    jobTitle,
+  // Wenn ein Konto deaktiviert wird, muessen aktive Sitzungen sofort beendet werden
+  const updated = await authModel.transaction(async () => {
+    if (active === false) await authModel.deleteTokensForUser(id);
+    return authModel.updateUser(id, { role, active, firstName, lastName, institution, jobTitle });
   });
 
   res.json(updated);

@@ -26,7 +26,7 @@ fall('DAY-002', 'P2', 'I', 'Leere Tagesliste', (v) => {
 
 fall('DAY-003', 'P1', 'I', 'Einzelner Tag', (v) => {
   v('D1', async () => { assert.deepEqual(erwarte(await req('GET', `${P}/days/${F.D1}`), 200), { id: F.D1, date: sek('2026-11-02T00:00:00Z'), startTime: '08:15:00', endTime: '11:45:00', courseId: F.C1, durationMin: 210 }); });
-  v('N', async () => { assert.deepEqual(erwarte(await req('GET', `${P}/days/${N}`), 404), { error: 'Kurstag nicht gefunden' }); });
+  v('N', async () => { assert.deepEqual(erwarte(await req('GET', `${P}/days/${N}`), 404), { error: { code: 'COURSE_DAY_NOT_FOUND', message: 'Kurstag nicht gefunden' } }); });
 });
 
 fall('DAY-004', 'P1', 'I', 'Tag anlegen', (v) => {
@@ -45,7 +45,7 @@ fall('DAY-005', 'P2', 'I', 'Standardwerte und Aliase', (v) => {
 });
 
 fall('DAY-006', 'P2', 'I', 'Tag für unbekannten Kurs', (v) => {
-  v('N', () => unveraendert(async () => { assert.deepEqual(erwarte(await anlegen({ date: '2026-12-10' }, N), 404), { error: 'Kurs nicht gefunden' }); }));
+  v('N', () => unveraendert(async () => { assert.deepEqual(erwarte(await anlegen({ date: '2026-12-10' }, N), 404), { error: { code: 'COURSE_NOT_FOUND', message: 'Kurs nicht gefunden' } }); }));
 });
 
 fall('DAY-007', 'P2', 'S', 'Ungültige Datums- und Zeitwerte', (v) => {
@@ -101,7 +101,9 @@ fall('DAY-013', 'P2', 'I', 'DB-Fehler je Operation', (v) => {
     ['PUT', `${P}/days/${F.D1}`, {}, /UPDATE Course_day/, 'Fehler beim Aktualisieren des Kurstags'], ['DELETE', `${P}/days/${F.D1}`, undefined, /DELETE FROM Course_day/, 'Fehler beim Löschen des Kurstags']];
   for (const [m, p, b, muster, text] of faelle) v(text, () => unveraendert(async () => {
     steuerung.fehler(muster);
-    assert.deepEqual(erwarte(await req(m, p, b), 500), { error: text });
+    const result = erwarte(await req(m, p, b), 500);
+    assert.equal(result.error.message, text);
+    assert.equal(typeof result.error.code, 'string');
     steuerung.aus();
     erwarte(await req('GET', P), 200);
   }));

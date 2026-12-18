@@ -1,4 +1,4 @@
-const pool = require('../config/database');
+const { db: pool, transaction, serialized } = require('../utils/transaction');
 
 async function findUserByEmail(email) {
   const [users] = await pool.query('SELECT * FROM `User` WHERE email = ?', [email]);
@@ -78,7 +78,7 @@ async function updateUser(id, fields) {
 }
 
 async function updateUserPassword(id, passwordHash) {
-  await pool.query('UPDATE `User` SET password_hash = ? WHERE id = ?', [passwordHash, id]);
+  await pool.query('UPDATE `User` SET password_hash = ?, password_changed_at = CURRENT_TIMESTAMP WHERE id = ?', [passwordHash, id]);
 }
 
 async function setResetToken(id, token, expiresAt) {
@@ -96,11 +96,12 @@ async function findUserByResetToken(token) {
   return users[0];
 }
 
-async function clearResetToken(id, newPasswordHash) {
-  await pool.query(
-    'UPDATE `User` SET password_hash = ?, reset_token = NULL, reset_token_expires = NULL WHERE id = ?',
-    [newPasswordHash, id]
+async function clearResetToken(id, newPasswordHash, token) {
+  const [result] = await pool.query(
+    'UPDATE `User` SET password_hash = ?, password_changed_at = CURRENT_TIMESTAMP, reset_token = NULL, reset_token_expires = NULL WHERE id = ? AND reset_token = ? AND reset_token_expires > NOW()',
+    [newPasswordHash, id, token]
   );
+  return result.affectedRows === 1;
 }
 
 async function deleteTokensForUser(userId) {
@@ -116,7 +117,8 @@ async function getActiveTokens(email) {
 }
 
 async function createToken(userId, publicKey, expiresAt) {
-  await pool.query('INSERT INTO `Token` (fk_user_id, public_key, expires_at) VALUES (?, ?, ?)', [userId, publicKey, expiresAt]);
+  const [result] = await pool.query('INSERT INTO `Token` (fk_user_id, public_key, expires_at) VALUES (?, ?, ?)', [userId, publicKey, expiresAt]);
+  return result.insertId;
 }
 
 async function updateTokenExpiry(tokenId, expiresAt) {
@@ -188,6 +190,7 @@ async function updateAccessRequestStatus(id, status) {
 }
 
 module.exports = {
+  transaction, serialized,
   findUserByEmail,
   findUserById,
   createUser,
