@@ -7,7 +7,7 @@ const { fall, start, assert, N, PASSWORT } = require('./helpers/environment');
 const { server, WURZEL } = require('./helpers/process');
 
 const H = start('http');
-const { F, EMAIL, req, erwarte, abgelehnt, unveraendert, steuerung, db, eine, sitzung, resetToken } = H;
+const { F, EMAIL, req, erwarte, abgelehnt, unveraendert, steuerung, sitzung, resetToken } = H;
 const routen = require('./helpers/routes')(F);
 const sendError = require('../../src/utils/apiError');
 const errorHandler = require('../../src/middlewares/errohandling.middeleware');

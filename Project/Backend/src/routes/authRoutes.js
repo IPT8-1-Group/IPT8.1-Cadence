@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const authController = require('../controllers/authController');
-const { requireAuth, requireAdmin } = require('../middlewares/authMiddleware');
+const { requireAuth } = require('../middlewares/authMiddleware');
 const { loginLimiter } = require('../middlewares/rateLimiter');
 
 // Oeffentliche Endpunkte

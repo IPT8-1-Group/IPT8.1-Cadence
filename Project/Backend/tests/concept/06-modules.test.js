@@ -2,7 +2,7 @@
 const { fall, start, assert, N, zeichen } = require('./helpers/environment');
 
 const H = start('module');
-const { F, req, erwarte, abgelehnt, unveraendert, steuerung, ressourcen, db, eine } = H;
+const { F, req, erwarte, unveraendert, steuerung, ressourcen, db, eine } = H;
 
 const P = '/api/modules';
 const liste = async (q = '') => erwarte(await req('GET', `${P}${q}`), 200);

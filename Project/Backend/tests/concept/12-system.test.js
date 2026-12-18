@@ -6,7 +6,7 @@ const path = require('path');
 const { mock } = require('node:test');
 const mysql = require('mysql2/promise');
 const jsonwebtoken = require('jsonwebtoken');
-const { fall, start, assert, DB, N, PASSWORT, GEHEIMNIS, sha256 } = require('./helpers/environment');
+const { fall, start, assert, DB, PASSWORT, GEHEIMNIS, sha256 } = require('./helpers/environment');
 const { server, skript, WURZEL } = require('./helpers/process');
 const schema = require('./helpers/schema');
 

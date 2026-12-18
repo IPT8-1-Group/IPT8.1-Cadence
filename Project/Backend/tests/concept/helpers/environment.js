@@ -112,7 +112,7 @@ function start(bereich) {
     try {
       verwaltung = await mysql.createConnection({ ...DB, timezone: 'Z' });
     } catch (fehler) {
-      throw new Error(`Testdatenbank ${DB.host}:${DB.port} nicht erreichbar (${fehler.code}). Siehe tests/concept/README.md.`);
+      throw new Error(`Testdatenbank ${DB.host}:${DB.port} nicht erreichbar (${fehler.code}). Siehe tests/concept/README.md.`, { cause: fehler });
     }
     await schemaAnlegen(verwaltung, dbName);
     await verwaltung.query("SET time_zone = '+00:00'");
