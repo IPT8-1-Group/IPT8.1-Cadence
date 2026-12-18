@@ -37,6 +37,9 @@ test-frontend: lint
 test-backend:
 	docker compose run --rm backend npm test
 
+unittest-backend: 
+	cd Backend && npm run test:unit
+
 test-db:
 	docker compose exec -T db sh -c "mariadb --batch --raw --skip-column-names -u $$MARIADB_USER -p$$MARIADB_PASSWORD $$MARIADB_DATABASE" < Database/test.sql
 
