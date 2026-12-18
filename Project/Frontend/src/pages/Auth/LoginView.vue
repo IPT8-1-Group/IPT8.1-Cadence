@@ -3,7 +3,7 @@ import { ref } from 'vue'
 import Logo from '@/components/ui/Logo.vue'
 import Svg from '@/components/ui/Svg.vue'
 import { useAuthStore } from '@/stores/authStore.ts'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import BgAuth from '@/components/ui/BgAuth.vue'
 
 const showPassword = ref(false)
@@ -15,6 +15,7 @@ const email = ref<string>('')
 const authStore = useAuthStore()
 
 const router = useRouter()
+const route = useRoute()
 async function sendLogin() {
   try {
     const valid = await authStore.login(email.value, password.value)
@@ -50,6 +51,11 @@ async function sendLogin() {
             Melde dich an, um deine Unterrichtsplanung fortzusetzen.
           </p>
         </div>
+        <p
+          v-if="route.query.reason === 'password-changed'"
+          role="status"
+          class="text-sm text-[var(--success-color)]"
+        >Passwort erfolgreich geändert. Bitte melde dich mit deinem neuen Passwort an.</p>
         <div class="relative">
           <input
             v-model="email"
@@ -66,7 +72,12 @@ async function sendLogin() {
           ></i>
         </div>
         <div>
-          <div class="relative">
+          <p
+          v-if="route.query.reason === 'password-changed'"
+          role="status"
+          class="text-sm text-[var(--success-color)]"
+        >Passwort erfolgreich geändert. Bitte melde dich mit deinem neuen Passwort an.</p>
+        <div class="relative">
             <input
               v-model="password"
               :type="showPassword ? 'text' : 'password'"
