@@ -44,6 +44,9 @@ services:
             DB_NAME: ${DB_NAME}
             DB_USER: ${DB_USER}
             DB_PASSWORD: ${DB_PASSWORD}
+            JWT_SECRET: ${JWT_SECRET:?JWT_SECRET muss gesetzt sein}
+            APP_URL: ${APP_URL}
+            CORS_ORIGINS: ${CORS_ORIGINS:-}
         volumes:
             - ./Backend:/app
             - /app/node_modules
