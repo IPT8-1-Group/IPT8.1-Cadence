@@ -10,6 +10,9 @@ import UsersView from '@/pages/Admin/UsersView.vue'
 import NotFoundView from '@/pages/NotFoundView.vue'
 import DetailedPlanningView from '@/pages/Courses/DetailedPlanningView.vue'
 import OutlinePlanningView from '@/pages/Courses/OutlinePlanningView.vue'
+import Settings from '@/pages/Settings/SettingsView.vue'
+import { useAuthStore } from '@/stores/authStore.ts'
+import SetPasswordView from '@/pages/Auth/SetPasswordView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -33,45 +36,35 @@ const router = createRouter({
       meta: { requiresAuth: false },
     },
     {
-      name: 'Dashboard',
-      path: '/dashboard',
-      component: DashboardView,
-      meta: { requiresAuth: true },
+      path: '',
+      meta: { requiresAuth: true, userOnly: true },
+      children: [
+        { name: 'Dashboard', path: '/dashboard', component: DashboardView },
+        { name: 'Modules', path: '/modules', component: ModulesView },
+        { name: 'ModuleDetail', path: '/moduledetail/:id', component: ModuleDetailView },
+        { name: 'DetailedPlanning', path: '/detailedplanning/:id', component: DetailedPlanningView },
+        { name: 'OutlinePlanning', path: '/outlinePlanning/:id', component: OutlinePlanningView },
+      ],
     },
     {
-      name: 'Modules',
-      path: '/modules',
-      component: ModulesView,
-      meta: { requiresAuth: true },
+      path: '/admin',
+      redirect: { name: 'RegistrationRequest' },
+      meta: { requiresAuth: true, adminOnly: true },
+      children: [
+        { name: 'RegistrationRequest', path: '/registrationrequest', component: RegistrationRequestsView },
+        { name: 'Users', path: '/users', component: UsersView },
+      ],
     },
     {
-      name: 'ModuleDetail',
-      path: '/moduledetail',
-      component: ModuleDetailView,
-      meta: { requiresAuth: true },
+      name: 'SetPassword',
+      path: '/set-password',
+      component: SetPasswordView,
+      meta: { requiresAuth: false },
     },
     {
-      name: 'RegistrationRequest',
-      path: '/registrationrequest',
-      component: RegistrationRequestsView,
-      meta: { requiresAuth: true },
-    },
-    {
-      name: 'Users',
-      path: '/users',
-      component: UsersView,
-      meta: { requiresAuth: true },
-    },
-    {
-      name: 'DetailedPlanning',
-      path: '/detailedplanning',
-      component: DetailedPlanningView,
-      meta: { requiresAuth: true },
-    },
-    {
-      name: 'OutlinePlanning',
-      path: '/outlinePlanning',
-      component: OutlinePlanningView,
+      name: 'Settings',
+      path: '/settings',
+      component: Settings,
       meta: { requiresAuth: true },
     },
     {
@@ -81,6 +74,29 @@ const router = createRouter({
       meta: { requiresAuth: false },
     },
   ],
+})
+
+router.beforeEach((to) => {
+  const authStore = useAuthStore()
+
+  // main.ts restores the JWT session and profile before installing the router.
+  if (to.meta.requiresAuth && !authStore.isAuth) {
+    return { name: 'Login' }
+  }
+
+  const home = authStore.isAdmin ? 'RegistrationRequest' : 'Dashboard'
+
+  if (authStore.isAuth && (to.name === 'Landingpage' || to.name === 'Login')) {
+    return { name: home }
+  }
+
+  if (to.meta.adminOnly && !authStore.isAdmin) {
+    return { name: 'Dashboard' }
+  }
+
+  if (to.meta.userOnly && authStore.isAdmin) {
+    return { name: 'RegistrationRequest' }
+  }
 })
 
 export default router

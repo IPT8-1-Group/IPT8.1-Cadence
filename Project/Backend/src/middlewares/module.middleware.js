@@ -1,11 +1,13 @@
+const sendError = require('../utils/apiError');
+
 function validationError(res, message, fields) {
-  return res.status(400).json({
-    error: {
-      code: "VALIDATION_ERROR",
-      message: "Die Eingaben sind ungültig.",
-      details: { fields: fields || { request: message } },
-    },
-  });
+  return sendError(
+    res,
+    400,
+    'VALIDATION_ERROR',
+    'Die Eingaben sind ungültig.',
+    { fields: fields || { request: message } },
+  );
 }
 
 function isObject(value) {
@@ -64,7 +66,7 @@ function validateCreateModule(req, res, next) {
 
 function validatePatchModule(req, res, next) {
   const body = req.body;
-  const allowedFields = ["code", "title", "description", "externalUrl"];
+  const allowedFields = ["code", "title", "description", "externalUrl", "assessments"];
   if (!isObject(body)) {
     return validationError(res, "Ein JSON-Objekt ist erforderlich.");
   }
@@ -106,6 +108,9 @@ function validatePatchModule(req, res, next) {
   }
   if ("externalUrl" in body && body.externalUrl !== null) {
     try {
+      if (typeof body.externalUrl !== "string" || body.externalUrl.length > 2048) {
+        throw new Error("Invalid URL");
+      }
       const url = new URL(body.externalUrl);
       if (!["http:", "https:"].includes(url.protocol) || !url.hostname) {
         throw new Error("Invalid URL");
@@ -114,11 +119,18 @@ function validatePatchModule(req, res, next) {
       fields.externalUrl = "Muss eine absolute HTTP(S)-URL oder null sein.";
     }
   }
+  if ("assessments" in body && (
+    !Array.isArray(body.assessments) ||
+    Array.from(body.assessments).some((value) => typeof value !== "string" || !value.trim() || value.trim().length > 100)
+  )) {
+    fields.assessments = "Muss eine Liste nicht leerer Zeichenfolgen mit höchstens 100 Zeichen sein; eine leere Liste ist erlaubt.";
+  }
   if (Object.keys(fields).length) {
     return validationError(res, "Felder sind ungültig.", fields);
   }
 
   req.body = { ...body };
+  if (Array.isArray(body.assessments)) req.body.assessments = body.assessments.map((value) => value.trim());
   if (typeof req.body.code === "string") req.body.code = req.body.code.trim();
   if (typeof req.body.title === "string")
     req.body.title = req.body.title.trim();

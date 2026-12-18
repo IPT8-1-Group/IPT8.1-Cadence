@@ -1,0 +1,72 @@
+name: Frontend
+
+on: 
+  push:
+    branches: [frontend]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }} - ${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+    run:
+      working-directory: Project/Frontend
+      
+permissions: 
+  contents: read
+  
+jobs:     
+  unittests:
+    timeout-minutes: 10
+
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: Project/Frontend/package-lock.json
+          
+      - run: npm ci
+      - run: make unittest-frontend
+        working-directory: Project
+
+  linting:
+    timeout-minutes: 10    
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: Project/Frontend/package-lock.json
+
+      - run: npm ci
+      - run: make lint
+        working-directory: Project
+
+  build:
+    timeout-minutes: 10
+    needs: [linting, unittests]
+    runs-on: ubuntu-22.04
+  
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: Project/Frontend/package-lock.json
+          
+      - run: npm ci
+      - run: npm run build
+  
+  
+
+

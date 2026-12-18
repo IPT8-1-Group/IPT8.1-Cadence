@@ -1,60 +1,31 @@
 <script lang="ts" setup>
-import Svg from '@/components/ui/Svg.vue'
+import NavbarLayout from '@/components/layout/NavbarLayout.vue'
+import AppBreadcrumb from '@/components/layout/AppBreadcrumb.vue'
 </script>
 
 <template>
-  <nav
-    class="z-999 sticky inset-x-0 top-0 bg-[var(--surface-color)] px-6 py-3 grid grid-cols-8 gap-5 items-center justify-center w-full border border-transparent border-b-[var(--border-color)]"
-  >
+  <NavbarLayout>
     <RouterLink
       to="/dashboard"
-      class="border-none! col-span-1 flex items-center justify-center min-w-[30px] h-full"
+      class="focus-visible:outline-1 hover:border-b-[var(--border-color)] rounded-t-lg transition duration-200 text-[var(--text-color-light)] cursor-pointer px-4 py-3 md:px-3 md:py-2 flex items-center justify-center h-full gap-2 text-base md:text-sm font-semibold border border-transparent border-b-[3px]"
     >
-      <img src="../../assets/images/cadence-logo.svg" alt="logo" class="w-[120px]" />
+      <Svg class="svg">
+        <i class="fa-regular fa-house text-lg"></i>
+      </Svg>
+      <span>Dashboard</span>
     </RouterLink>
-    <div class="col-span-5 flex items-center justify-start gap-1">
-      <RouterLink
-        to="/dashboard"
-        class="hover:border-b-[var(--border-color)] transition duration-200 text-[var(--text-color-light)] cursor-pointer px-3 py-2 flex items-center justify-center h-full gap-2 text-sm font-semibold border border-transparent border-b-[3px]"
-      >
-        <Svg class="svg">
-          <i class="fa-regular fa-house text-lg"></i>
-        </Svg>
-        <span>Dashboard</span>
-      </RouterLink>
 
-      <RouterLink
-        to="/modules"
-        class="hover:border-b-[var(--border-color)] transition duration-200 text-[var(--text-color-light)] cursor-pointer px-3 py-2 flex items-center justify-center h-full gap-2 text-sm font-semibold border border-transparent border-b-[3px]"
-      >
-        <Svg class="svg">
-          <i class="fa-solid fa-cubes-stacked"></i>
-        </Svg>
-        <span>Module</span>
-      </RouterLink>
-    </div>
-
-    <div class="col-span-2 flex items-center justify-end gap-1">
-      <RouterLink
-        to="/settings"
-        class="hover:border-[var(--secondary-color)] hover:text-[var(--secondary-color)] transition duration-200 text-[var(--text-color-light)] cursor-pointer px-3 py-2 flex items-center justify-center h-full gap-2 text-sm font-semibold border border-[var(--border-color)] rounded-xl"
-      >
-        <Svg class="svg">
-          <i class="fa-solid fa-gear"></i>
-        </Svg>
-      </RouterLink>
-
-      <RouterLink
-        to="/"
-        class="hover:border-[var(--secondary-color)] hover:text-[var(--secondary-color)] transition duration-200 text-[var(--text-color-light)] cursor-pointer px-3 py-2 flex items-center justify-center h-full gap-2 text-sm font-semibold border border-[var(--border-color)] rounded-xl"
-      >
-        <Svg class="svg">
-          <i class="fa-solid fa-arrow-right-from-bracket"></i>
-        </Svg>
-        <span>Abmelden</span>
-      </RouterLink>
-    </div>
-  </nav>
+    <RouterLink
+      to="/modules"
+      class="focus-visible:outline-1 hover:border-b-[var(--border-color)] rounded-t-lg transition duration-200 text-[var(--text-color-light)] cursor-pointer px-4 py-3 md:px-3 md:py-2 flex items-center justify-center h-full gap-2 text-base md:text-sm font-semibold border border-transparent border-b-[3px]"
+    >
+      <Svg class="svg">
+        <i class="fa-solid fa-cubes-stacked text-lg"></i>
+      </Svg>
+      <span>Module</span>
+    </RouterLink>
+  </NavbarLayout>
+  <AppBreadcrumb />
 </template>
 
 <style scoped>
