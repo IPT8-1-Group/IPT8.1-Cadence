@@ -11,4 +11,4 @@ RUN npm run test:unit
 
 EXPOSE 3000
 
-CMD ["sh", "-c", "npm test && npm run dev"]
+CMD ["npm", "run", "dev"]

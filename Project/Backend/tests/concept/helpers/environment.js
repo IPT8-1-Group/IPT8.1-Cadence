@@ -29,6 +29,7 @@ function umgebungSetzen(dbName) {
     JWT_SECRET: GEHEIMNIS,
     LOG_LEVEL: process.env.TEST_LOG_LEVEL || 'silent',
     APP_URL: 'http://frontend.test',
+    CORS_ORIGINS: 'http://frontend.test',
   });
   delete process.env.SMTP_HOST; // in Tests wird nie eine echte E-Mail versendet
 }
