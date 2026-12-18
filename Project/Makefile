@@ -35,7 +35,7 @@ test-frontend: lint
 	docker compose run --rm --no-deps frontend npm run test:unit -- --run
 
 test-backend:
-	docker compose run --rm backend npm test
+	docker compose run --rm -e TEST_DB_HOST=db -e TEST_DB_PORT=3306 -e TEST_DB_USER=root -e TEST_DB_PASSWORD=cadence_root_password backend npm test
 
 unittest-backend: 
 	cd Backend && npm run test:unit

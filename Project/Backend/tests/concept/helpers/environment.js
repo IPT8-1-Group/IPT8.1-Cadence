@@ -72,7 +72,7 @@ function start(bereich) {
   console.warn = () => {};
   const app = require('../../../src/app');
   console.warn = warnung;
-  const pool = require('../../../src/confing/database');
+  const pool = require('../../../src/config/database');
 
   // Rate-Limits gelten je IP. Ohne x-test-ip erhält jeder Request eine eigene
   // IP, damit sich Tests nicht gegenseitig sperren.
