@@ -30,6 +30,9 @@ r: dv b
 # restart hidden
 rh: dv bh 
 
+unittest-frontend:
+	docker compose run --rm --no-deps frontend npm run test:unit -- --run
+
 # frontend tests
 test-frontend: lint
 	docker compose run --rm --no-deps frontend npm run test:unit -- --run
