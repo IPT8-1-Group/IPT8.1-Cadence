@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue'
+import { useRouter } from 'vue-router'
 import AppNavbar from '@/components/layout/AppNavbar.vue'
 import AuthNavbar from '@/components/layout/AuthNavbar.vue'
 import SectionComp from '@/components/ui/SectionComp.vue'
@@ -20,6 +21,7 @@ const confirmPassword = ref('')
 const passwordMessage = ref<{ type: 'success' | 'error'; text: string } | null>(null)
 
 const authStore = useAuthStore()
+const router = useRouter()
 
 async function changePassword() {
   passwordMessage.value = null
@@ -64,6 +66,7 @@ async function changePassword() {
   currentPassword.value = ''
   newPassword.value = ''
   confirmPassword.value = ''
+  await router.replace({ name: 'Login', query: { reason: 'password-changed' } })
 }
 
 // Active navigation section

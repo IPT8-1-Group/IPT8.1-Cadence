@@ -5,6 +5,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import { getThemePreference, applyThemePreference } from '@/utils/theme.ts'
 import { notification, undoNotification } from '@/utils/notification.ts'
 import { showUndoableAction } from '@/utils/undoableAction.ts'
+import { useAuthStore } from '@/stores/authStore.ts'
 import SettingsView from '@/pages/Settings/SettingsView.vue'
 
 beforeEach(() => {
@@ -60,7 +61,7 @@ describe('Einstellungen Passwortaenderung', () => {
 
     const router = createRouter({
       history: createMemoryHistory(),
-      routes: [{ path: '/settings', component: SettingsView }],
+      routes: [{ path: '/settings', component: SettingsView }, { path: '/login', name: 'Login', component: { template: '<div />' } }],
     })
     await router.push('/settings')
     await router.isReady()
@@ -69,6 +70,9 @@ describe('Einstellungen Passwortaenderung', () => {
       global: { plugins: [router], stubs: { AppNavbar: true, AuthNavbar: true } },
     })
 
+    const auth = useAuthStore()
+    auth.token = 'current-jwt'
+    sessionStorage.setItem('cadence.jwt', 'current-jwt')
     const inputs = wrapper.findAll('input[type="password"]')
     const submitBtn = () => wrapper.findAll('button').find((b) => b.text().includes('Passwort ändern'))!
 
@@ -92,6 +96,10 @@ describe('Einstellungen Passwortaenderung', () => {
     await submitBtn().trigger('click')
     await flushPromises()
     expect(fetchMock).toHaveBeenCalledTimes(1)
-    expect(wrapper.text()).toContain('Passwort erfolgreich geändert.')
+    expect(auth.token).toBeNull()
+    expect(sessionStorage.getItem('cadence.jwt')).toBeNull()
+    expect(router.currentRoute.value.name).toBe('Login')
+    expect(router.currentRoute.value.query.reason).toBe('password-changed')
+    wrapper.unmount()
   })
 })

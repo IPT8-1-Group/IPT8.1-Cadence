@@ -154,7 +154,7 @@ async function submitCreate() {
   if (!createForm.value.email.trim() || !createForm.value.password) return
   createError.value = null
   submitting.value = true
-  const res = await authStore.register({
+  const res = await adminStore.createUser({
     firstName: createForm.value.firstName.trim(),
     lastName: createForm.value.lastName.trim(),
     email: createForm.value.email.trim(),
@@ -164,7 +164,7 @@ async function submitCreate() {
     role: createForm.value.role,
   })
   if (!res) {
-    createError.value = authStore.error ?? 'Benutzer konnte nicht erstellt werden.'
+    createError.value = adminStore.error ?? 'Benutzer konnte nicht erstellt werden.'
     submitting.value = false
     return
   }

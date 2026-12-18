@@ -1,7 +1,7 @@
 import { apiFetch } from '@/api/api.ts'
 import type { AccessRequest, ApproveAccessRequestResponse } from '@/types/accessRequest.ts'
-import type { UpdateUserRequest } from '@/types/admin.ts'
-import type { AuthMessageResponse, User } from '@/types/auth.ts'
+import type { CreateUserRequest, UpdateUserRequest } from '@/types/admin.ts'
+import type { AuthMessageResponse, RegisterResponse, User } from '@/types/auth.ts'
 
 export function getUsersApi(): Promise<User[]> {
   return apiFetch('/admin/users')
@@ -28,4 +28,8 @@ export function approveAccessRequestApi(id: number): Promise<ApproveAccessReques
 
 export function rejectAccessRequestApi(id: number): Promise<AuthMessageResponse> {
   return apiFetch(`/admin/access-requests/${id}/reject`, { method: 'POST' })
+}
+
+export function createUserApi(user: CreateUserRequest): Promise<RegisterResponse> {
+  return apiFetch('/admin/users', { method: 'POST', body: JSON.stringify(user) })
 }
