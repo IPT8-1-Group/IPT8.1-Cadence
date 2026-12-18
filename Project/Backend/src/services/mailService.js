@@ -3,32 +3,36 @@ const nodemailer = require('nodemailer');
 const SMTP_PORT = Number(process.env.SMTP_PORT || 587);
 
 const transporter = nodemailer.createTransport({
-    host: process.env.SMTP_HOST,
-    port: SMTP_PORT,
-    secure: SMTP_PORT === 465, //465 = SSL, 587 = STARTTLS
-    auth: {
-        user: process.env.SMTP_USER,
-        pass: process.env.SMTP_PASS,
-    },
+  host: process.env.SMTP_HOST,
+  port: SMTP_PORT,
+  secure: SMTP_PORT === 465, // 465 = SSL, 587 = STARTTLS
+  tls: process.env.SMTP_TLS_SERVERNAME
+    ? { servername: process.env.SMTP_TLS_SERVERNAME }
+    : undefined,
+  auth: process.env.SMTP_USER
+    ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
+    : undefined,
 });
 
-if (process.env.SMTP_HOST){
-    transporter
-        .verify()
-        .then(() => console.log('SMTP-Verbindung: OK'))
-        .catch((err) => console.error('SMTH-Verbindung fehlgeschlagen', err.message));
+// Beim Start pruefen, ob die SMTP-Verbindung funktioniert (nur Log, kein Absturz)
+if (process.env.SMTP_HOST) {
+  transporter
+    .verify()
+    .then(() => console.log('SMTP-Verbindung OK'))
+    .catch((err) => console.error('SMTP-Verbindung fehlgeschlagen:', err.message));
 } else {
-    console.warn('SMTP_HOST ist nicht gesetzt - es werden keine E-Mails versendet.');
+  console.warn('SMTP_HOST ist nicht gesetzt - es werden keine E-Mails versendet.');
 }
 
-function buildSetPasswordLink(token){
-    const base = (process.env.APP_URL || '').replace(/\/+$/, '');
-    return `${base}/set-password?token=${encodeURIComponent(token)}`;
+function buildSetPasswordLink(token) {
+  // Basis-URL immer aus der Konfiguration, nie aus dem Host-Header der Anfrage
+  const base = (process.env.APP_URL || '').replace(/\/+$/, '');
+  return `${base}/set-password?token=${encodeURIComponent(token)}`;
 }
 
 function escapeHtml(value) {
-    return String(value || '').replace(/[&<>"']/g, (c) => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  return String(value || '').replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
   }[c]));
 }
 
