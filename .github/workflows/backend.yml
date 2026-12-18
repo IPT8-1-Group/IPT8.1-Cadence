@@ -31,7 +31,7 @@ jobs:
           cache-dependency-path: Project/Backend/package-lock.json
 
       - run: npm ci
-      - run: make test-backend
+      - run: make unittest-backend
         working-directory: Project
 
   linting:
