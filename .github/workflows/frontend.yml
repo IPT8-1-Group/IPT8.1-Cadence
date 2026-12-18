@@ -1,0 +1,68 @@
+name: Frontend
+
+on: 
+  push:
+    branches: [frontend]
+
+jobs:
+  unittests:
+    defaults:
+      run:
+        working-directory: Project/Frontend
+    
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: Project/Frontend/package-lock.json
+          
+      - run: npm ci
+      - run: make unittest-frontend
+        working-directory: Project
+
+  linting:
+    defaults:
+        run:
+          working-directory: Project/Frontend
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: Project/Frontend/package-lock.json
+
+      - run: npm ci
+      - run: make lint
+        working-directory: Project
+
+  build:
+    needs: [linting, unittests]
+    defaults:
+      run:
+        working-directory: Project/Frontend
+  
+    runs-on: ubuntu-22.04
+  
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: Project/Frontend/package-lock.json
+          
+      - run: npm ci
+      - run: npm run build
+  
+  
+  
+
+
