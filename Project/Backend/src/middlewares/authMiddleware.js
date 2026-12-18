@@ -3,7 +3,7 @@ const pool = require('../config/database');
 const authService = require('../services/authService');
 const sendError = require('../utils/apiError');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'cadence_secret_key_2026';
+const { JWT_SECRET } = require('../config/auth');
 
 async function requireAuth(req, res, next) {
   try {
@@ -19,7 +19,7 @@ async function requireAuth(req, res, next) {
       try {
         const decoded = jwt.verify(token, JWT_SECRET);
         const [users] = await pool.query(
-          'SELECT id, email, role, active, first_name AS firstName, last_name AS lastName, institution, job_title AS jobTitle, created_at AS createdAt FROM `User` WHERE id = ?',
+          'SELECT id, email, role, active, first_name AS firstName, last_name AS lastName, institution, job_title AS jobTitle, created_at AS createdAt, password_changed_at AS passwordChangedAt FROM `User` WHERE id = ?',
           [decoded.id]
         );
         const user = users[0];
@@ -28,6 +28,12 @@ async function requireAuth(req, res, next) {
           return sendError(res, 401, 'ACCOUNT_INACTIVE', 'Das Benutzerkonto ist nicht vorhanden oder deaktiviert.');
         }
 
+        if (decoded.sid !== undefined) {
+          const [sessions] = await pool.query('SELECT id FROM `Token` WHERE id = ? AND fk_user_id = ?', [decoded.sid, decoded.id]);
+          if (!sessions.length) return sendError(res, 401, 'TOKEN_INVALID', 'Die Sitzung wurde beendet.');
+        }
+        if (user.passwordChangedAt && decoded.sid === undefined) return sendError(res, 401, 'TOKEN_INVALID', 'Bitte erneut anmelden.');
+        delete user.passwordChangedAt;
         user.funktion = user.jobTitle;
         req.user = user;
         return next();

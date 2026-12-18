@@ -3,9 +3,10 @@ const authModel = require('../models/authModel');
 const { isValidEmail, isValidPassword } = require('../utils/validators');
 const sendError = require('../utils/apiError');
 
-async function register(req, res) {
+async function createAccount(req, res, admin = false) {
   const body = req.body || {};
-  const { email, password, role, firstName, lastName, institution } = body;
+  const { password, role, firstName, lastName, institution } = body;
+  const email = typeof body.email === 'string' ? body.email.trim() : body.email;
   const jobTitle = body.jobTitle || body.job_title || body.funktion || body.function || '';
 
   if (!email || !isValidEmail(email)) {
@@ -21,12 +22,17 @@ async function register(req, res) {
     );
   }
 
+  if (role !== undefined && !(admin ? ['user', 'admin'] : ['user']).includes(role)) return sendError(res, 400, 'INVALID_ROLE', 'Die Rolle kann hier nicht vergeben werden.');
+  for (const [value, limit] of [[firstName, 100], [lastName, 100], [institution, 150], [jobTitle, 100]]) {
+    if (value !== undefined && (typeof value !== 'string' || value.length > limit)) return sendError(res, 400, 'INVALID_PROFILE', 'Ungültige Profilangaben.');
+  }
   const existing = await authModel.findUserByEmail(email);
   if (existing) {
     return sendError(res, 409, 'EMAIL_ALREADY_REGISTERED', 'Diese E-Mail Adresse wird schon verwendet.');
   }
 
-  const id = await authService.registerUser({
+  let id;
+  try { id = await authService.registerUser({
     email,
     password,
     role: role || 'user',
@@ -34,9 +40,16 @@ async function register(req, res) {
     lastName: lastName || '',
     institution: institution || '',
     jobTitle,
-  });
+  }); } catch (error) {
+    if (error.code === 'ER_DUP_ENTRY') return sendError(res, 409, 'EMAIL_ALREADY_REGISTERED', 'Diese E-Mail Adresse wird schon verwendet.');
+    throw error;
+  }
   res.status(201).json({ message: 'Benutzer erfolgreich erstellt', id });
 }
+
+function register(req, res) { return createAccount(req, res); }
+// Mounted only behind requireAuth + requireAdmin in adminRoutes.
+function registerAdmin(req, res) { return createAccount(req, res, true); }
 
 async function login(req, res) {
   const { email, password } = req.body || {};
@@ -146,6 +159,7 @@ async function logout(req, res) {
 
 module.exports = {
   register,
+  registerAdmin,
   login,
   getMe,
   setPassword,
