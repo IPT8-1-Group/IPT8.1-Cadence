@@ -9,6 +9,7 @@ const jsonwebtoken = require('jsonwebtoken');
 const { fall, start, assert, DB, PASSWORT, GEHEIMNIS, sha256 } = require('./helpers/environment');
 const { server, skript, WURZEL } = require('./helpers/process');
 const schema = require('./helpers/schema');
+const { verifyPassword } = require('../../src/utils/passwords');
 
 const H = start('system');
 const { F, EMAIL, req, erwarte, abgelehnt, unveraendert, steuerung, ressourcen, db, eine, sitzung, resetToken } = H;
@@ -44,7 +45,7 @@ fall('SYS-002', 'P1', 'I', 'SQL-Zeichen sind nur Daten', (v) => {
   });
   v('E-Mail beim Login', () => unveraendert(async () => { erwarte(await req('POST', '/api/auth/login', { email: "' OR '1'='1' -- @x.ch", password: PASSWORT }, null), 401, 'INVALID_CREDENTIALS'); }));
   v('Modulsuche', async () => { assert.equal(erwarte(await req('GET', `/api/modules?search=${encodeURIComponent("' OR '1'='1")}`), 200).pagination.total, 0); });
-  v('ID in der URL', async () => { assert.deepEqual(erwarte(await req('GET', `/api/courses/${encodeURIComponent("x' OR '1'='1")}`), 404).error.code, 'COURSE_NOT_FOUND'); });
+  v('ID in der URL', async () => { assert.deepEqual(erwarte(await req('GET', `/api/courses/${encodeURIComponent("x' OR '1'='1")}`), 400).error.code, 'INVALID_ID'); });
   v('Sortierung nur über Whitelist', async () => { erwarte(await req('GET', '/api/modules?sortBy=m.id;DROP'), 400, 'VALIDATION_ERROR'); });
 });
 
@@ -243,7 +244,8 @@ fall('SYS-012', 'P2', 'I', 'Admin-Setup', (v) => {
     await db('DELETE FROM `User`');
     assert.equal((await setup({ ADMIN_EMAIL: 'chef@example.com', ADMIN_PASSWORD: 'ChefPass1' })).code, 0);
     const a = await admins();
-    assert.deepEqual(a.map((x) => [x.email, x.password_hash, x.active]), [['chef@example.com', sha256('ChefPass1'), 1]]);
+    assert.deepEqual(a.map((x) => [x.email, x.active]), [['chef@example.com', 1]]);
+    assert.equal(verifyPassword('ChefPass1', a[0].password_hash), true);
     erwarte(await req('POST', '/api/auth/login', { email: 'chef@example.com', password: 'ChefPass1' }, null), 200);
   });
   v('mit Admin: kein zweites Konto', () => unveraendert(async () => { assert.equal((await setup({ ADMIN_EMAIL: 'zwei@example.com' })).code, 0); }));
@@ -257,9 +259,9 @@ fall('SYS-013', 'P2', 'S', 'Admin-Setup parallel', (v) => {
     try {
       // Beide Prozesse warten vor dem INSERT aufeinander.
       const vorab = path.join(ordner, 'barriere.js');
-      fs.writeFileSync(vorab, `const fs=require('fs'),path=require('path');const pool=require(${JSON.stringify(path.join(WURZEL, 'src/confing/database.js'))});const q=pool.query.bind(pool);
+      fs.writeFileSync(vorab, `const fs=require('fs'),path=require('path');const pool=require(${JSON.stringify(path.join(WURZEL, 'src/config/database.js'))});const q=pool.query.bind(pool);
 pool.query=async(s,p)=>{if(/^INSERT/.test(s)){fs.writeFileSync(path.join(__dirname,process.pid+'.da'),'');const t=Date.now();while(fs.readdirSync(__dirname).filter(f=>f.endsWith('.da')).length<2&&Date.now()-t<5000)await new Promise(r=>setTimeout(r,10));}return q(s,p);};`);
-      await Promise.all(mails.map((m) => setup({ ADMIN_EMAIL: m }, ['-r', vorab])));
+      await Promise.all(mails.map((m) => setup({ ADMIN_EMAIL: m, ADMIN_PASSWORD: 'SetupTest123!' }, ['-r', vorab])));
       assert.equal((await admins()).length, 1);
     } finally { fs.rmSync(ordner, { recursive: true, force: true }); }
   });

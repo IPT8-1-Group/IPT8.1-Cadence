@@ -5,6 +5,7 @@ module.exports = function routen(F) {
     ['GET', '/api/auth/me', undefined, 200],
     ['POST', '/api/auth/change-password', { oldPassword: 'Test1234!', newPassword: 'Neues1234!' }, 200],
     ['GET', '/api/admin/users', undefined, 200, 'admin'],
+    ['POST', '/api/admin/users', { email: 'created@example.com', password: 'Test1234!', role: 'admin' }, 201, 'admin'],
     ['GET', `/api/admin/users/${F.U1}`, undefined, 200, 'admin'],
     ['PATCH', `/api/admin/users/${F.U1}`, { firstName: 'Neu' }, 200, 'admin'],
     ['GET', '/api/admin/access-requests', undefined, 200, 'admin'],

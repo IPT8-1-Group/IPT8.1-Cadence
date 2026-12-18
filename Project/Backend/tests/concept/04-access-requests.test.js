@@ -178,6 +178,21 @@ fall('REQ-016', 'P2', 'I', 'DB-Fehler', (v) => {
   v('Liste laden', async () => { steuerung.fehler(/FROM AccessRequest ar/); erwarte(await req('GET', '/api/admin/access-requests'), 500, 'ACCESS_REQUESTS_LOAD_FAILED'); });
 });
 
+fall('REQ-018', 'P1', 'S', 'Commitfehler duerfen keinen Erfolg melden', (v) => {
+  v('Anfrage erstellen', () => unveraendert(async () => {
+    steuerung.fehler(/^COMMIT$/);
+    erwarte(await stellen(), 500, 'ACCESS_REQUEST_CREATE_FAILED');
+  }));
+  v('Genehmigung', () => unveraendert(async () => {
+    steuerung.fehler(/^COMMIT$/);
+    erwarte(await genehmigen(F.R1), 500);
+  }));
+  v('Ablehnung', () => unveraendert(async () => {
+    steuerung.fehler(/^COMMIT$/);
+    erwarte(await ablehnen(F.R1), 500);
+  }));
+});
+
 fall('REQ-017', 'P2', 'S', 'Feldgrenzen (laut DDL) und Zusatzfelder', (v) => {
   const faelle = {
     'firstName 101': { firstName: zeichen(101) }, 'lastName 101': { lastName: zeichen(101) }, 'email 51': { email: `${zeichen(39)}@example.com` },

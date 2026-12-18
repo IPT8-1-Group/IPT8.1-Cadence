@@ -77,7 +77,7 @@ fall('MOD-007', 'P1', 'I', 'Detail mit Statistik', (v) => {
 fall('MOD-008', 'P2', 'I', 'Leeres Modul', (v) => {
   v('M0', async () => {
     const { data } = erwarte(await req('GET', `${P}/${F.M0}`), 200);
-    assert.deepEqual(data, { id: F.M0, code: 'M000', title: 'Leeres Modul', description: 'leer', externalUrl: null, learningObjectives: [], createdAt: null, updatedAt: null, statistics: { courseCount: 0, dayCount: 0, detailedEntryCount: 0 } });
+    assert.deepEqual(data, { id: F.M0, code: 'M000', title: 'Leeres Modul', description: 'leer', externalUrl: null, assessments: [], learningObjectives: [], createdAt: null, updatedAt: null, statistics: { courseCount: 0, dayCount: 0, detailedEntryCount: 0 } });
   });
 });
 
@@ -155,7 +155,7 @@ fall('MOD-016', 'P2', 'I', 'Ungültiger Patch', (v) => {
 });
 
 fall('MOD-017', 'P2', 'I', 'externalUrl', (v) => {
-  for (const w of ['https://a.example', 'http://a.example', null]) v(`${w}: 501`, () => unveraendert(async () => { erwarte(await req('PATCH', `${P}/${F.M1}`, { externalUrl: w, title: 'Neu' }), 501, 'MODULE_FIELD_UNSUPPORTED'); }));
+  for (const w of ['https://a.example', 'http://a.example', null]) v(`${w}: gespeichert`, async () => { const result = erwarte(await req('PATCH', `${P}/${F.M1}`, { externalUrl: w, title: 'Neu' }), 200); assert.equal(result.data.externalUrl, w); const saved = erwarte(await req('GET', `${P}/${F.M1}`), 200); assert.equal(saved.data.externalUrl, w); });
   for (const w of ['/relativ', 'ftp://a.example', 'kein url', 5]) v(`${w}: 400`, () => unveraendert(async () => { erwarte(await req('PATCH', `${P}/${F.M1}`, { externalUrl: w, title: 'Neu' }), 400, 'VALIDATION_ERROR'); }));
 });
 

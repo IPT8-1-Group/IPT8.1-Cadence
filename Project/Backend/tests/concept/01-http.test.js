@@ -10,7 +10,7 @@ const H = start('http');
 const { F, EMAIL, req, erwarte, abgelehnt, unveraendert, steuerung, sitzung, resetToken } = H;
 const routen = require('./helpers/routes')(F);
 const sendError = require('../../src/utils/apiError');
-const errorHandler = require('../../src/middlewares/errohandling.middeleware');
+const errorHandler = require('../../src/middlewares/errorHandling.middleware');
 
 function antwort(headersSent = false) {
   return {
@@ -27,13 +27,13 @@ const AUTH = {
   verify: async (p) => { const s = await sitzung('U1'); return [erwarte(await req('POST', `${p}/verify`, s, null), 200)]; },
   refresh: async (p) => { const s = await sitzung('U1'); return [erwarte(await req('POST', `${p}/refresh`, s, null), 200)]; },
   logout: async (p) => { const s = await sitzung('U1'); return [erwarte(await req('POST', `${p}/logout`, s, null), 200)]; },
-  'set-password': async (p) => { const token = await resetToken('U1'); return [erwarte(await req('POST', `${p}/set-password`, { token, password: 'Neues1234' }, null), 200)]; },
+  'set-password': async (p) => { const token = await resetToken('U1'); return [erwarte(await req('POST', `${p}/set-password`, { token, password: 'Neues1234!' }, null), 200)]; },
   me: async (p) => {
     erwarte(await req('GET', `${p}/me`, undefined, null), 401, 'AUTHENTICATION_REQUIRED');
     return [erwarte(await req('GET', `${p}/me`, undefined, 'U1'), 200)];
   },
   'change-password': async (p) => {
-    const b = { oldPassword: PASSWORT, newPassword: 'Neues1234' };
+    const b = { oldPassword: PASSWORT, newPassword: 'Neues1234!' };
     erwarte(await req('POST', `${p}/change-password`, b, null), 401, 'AUTHENTICATION_REQUIRED');
     return [erwarte(await req('POST', `${p}/change-password`, b, 'U1'), 200)];
   },
@@ -158,9 +158,9 @@ fall('HTTP-009', 'P2', 'S', 'Einheitliches Fehlerobjekt', (v) => {
 
 fall('HTTP-010', 'P2', 'I', 'CORS-Preflight', (v) => {
   v('OPTIONS mit Origin', async () => {
-    const r = await req('OPTIONS', '/api/modules', undefined, null, { headers: { origin: 'http://localhost:5173', 'access-control-request-headers': 'authorization' } });
+    const r = await req('OPTIONS', '/api/modules', undefined, null, { headers: { origin: 'http://frontend.test', 'access-control-request-headers': 'authorization' } });
     assert.equal(r.status, 204);
-    assert.equal(r.headers['access-control-allow-origin'], 'http://localhost:5173');
+    assert.equal(r.headers['access-control-allow-origin'], 'http://frontend.test');
     assert.equal(r.headers['access-control-allow-credentials'], 'true');
     for (const m of ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']) assert.match(r.headers['access-control-allow-methods'], new RegExp(m));
     for (const h of ['Content-Type', 'Authorization', 'x-auth-token', 'x-user-email', 'x-private-key']) assert.match(r.headers['access-control-allow-headers'], new RegExp(h));
@@ -241,7 +241,7 @@ fall('HTTP-015', 'P2', 'I', 'Bereits begonnene Antwort', (v) => {
 fall('HTTP-016', 'P3', 'I', 'DB-Konfiguration', (v) => {
   function konfiguration(env) {
     const mysql = require('mysql2/promise');
-    const datei = require.resolve('../../src/confing/database');
+    const datei = require.resolve('../../src/config/database');
     const [alt, original, modul] = [{ ...process.env }, mysql.createPool, require.cache[datei]];
     let optionen;
     try {

@@ -156,7 +156,7 @@ fall('FIN-018', 'P1', 'I', 'Verschieben über die Modulgrenze', (v) => {
 fall('FIN-019', 'P2', 'I', 'Fehler beim Verschieben', (v) => {
   for (const [n, b] of Object.entries({ 'Ziel fehlt': {}, 'Ziel 0': { targetDayId: 0 }, 'Ziel -1': { targetDayId: -1 }, 'Ziel 1.5': { targetDayId: 1.5 }, 'Ziel abc': { targetDayId: 'abc' } })) v(n, () => unveraendert(async () => { erwarte(await bewegen(F.F1, b), 400, 'TARGET_DAY_REQUIRED'); }));
   v('Zieltag N ohne Thema', () => unveraendert(async () => { erwarte(await bewegen(F.F1, { targetDayId: N }), 404, 'COURSE_DAY_NOT_FOUND'); }));
-  v('Zieltag N mit Thema: Modulprüfung greift zuerst', async () => { await verknuepfe(F.O1, F.F1); await unveraendert(async () => { erwarte(await bewegen(F.F1, { targetDayId: N }), 400, 'OUTLINE_MODULE_MISMATCH'); }); });
+  v('Zieltag N mit Thema: fehlender Tag wird erkannt', async () => { await verknuepfe(F.O1, F.F1); await unveraendert(async () => { erwarte(await bewegen(F.F1, { targetDayId: N }), 404, 'COURSE_DAY_NOT_FOUND'); }); });
   v('Eintrag N', () => unveraendert(async () => { erwarte(await bewegen(N, { targetDayId: F.D2 }), 404, 'LESSON_NOT_FOUND'); }));
 });
 
