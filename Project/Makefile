@@ -34,8 +34,7 @@ unittest-frontend:
 	docker compose run --rm --no-deps frontend npm run test:unit -- --run
 
 # frontend tests
-test-frontend: lint
-	docker compose run --rm --no-deps frontend npm run test:unit -- --run
+test-frontend: lint unittest-frontend
 
 test-backend:
 	docker compose run --rm backend npm test
