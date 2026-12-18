@@ -1,4 +1,5 @@
 const pool = require('../config/database');
+const dayOrder = require('../utils/courseDayOrder');
 
 async function getAllCourses() {
   const [rows] = await pool.query('SELECT id, title, `desc`, fk_module_id FROM Course');
@@ -33,7 +34,7 @@ async function deleteCourse(id) {
 // Kurstage (Course_day)
 async function getDaysByCourseId(courseId) {
   const [rows] = await pool.query(
-    'SELECT id, date, start_time AS startTime, end_time AS endTime, fk_course_id AS courseId, TIMESTAMPDIFF(MINUTE, start_time, end_time) AS durationMin FROM Course_day WHERE fk_course_id = ? ORDER BY date ASC, start_time ASC',
+    `SELECT id, date, start_time AS startTime, end_time AS endTime, fk_course_id AS courseId, TIMESTAMPDIFF(MINUTE, start_time, end_time) AS durationMin FROM Course_day WHERE fk_course_id = ? ORDER BY ${dayOrder}`,
     [courseId]
   );
   return rows;
@@ -54,7 +55,7 @@ async function createDay(courseId, date, startTime = '08:15:00', endTime = '16:4
   }
   const [result] = await pool.query(
     'INSERT INTO Course_day (date, start_time, end_time, fk_course_id) VALUES (?, ?, ?, ?)',
-    [dateVal || Math.floor(Date.now() / 1000), startTime, endTime, courseId]
+    [dateVal === undefined ? Math.floor(Date.now() / 1000) : dateVal, startTime, endTime, courseId]
   );
   return getDayById(result.insertId);
 }

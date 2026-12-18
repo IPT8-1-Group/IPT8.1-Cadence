@@ -1,4 +1,5 @@
 const pool = require('../config/database');
+const dayOrder = require('../utils/courseDayOrder');
 
 async function transaction(run) {
   const db = await pool.getConnection();
@@ -47,7 +48,7 @@ async function createOutline(title, desc, courseId, dayId, moduleId) {
     let dayIndex = null;
     if (dayId != null) {
       if (!courseId || !await lockDays(db, courseId, [dayId])) return null;
-      const [days] = await db.query('SELECT id FROM Course_day WHERE fk_course_id = ? ORDER BY date, start_time, id', [courseId]);
+      const [days] = await db.query(`SELECT id FROM Course_day WHERE fk_course_id = ? ORDER BY ${dayOrder}`, [courseId]);
       dayIndex = days.findIndex(day => day.id === dayId);
     }
     const [[{ nextPosition }]] = await db.query(
@@ -99,17 +100,21 @@ async function getPlacements(courseId, db = pool) {
      INNER JOIN Course_day day ON day.fk_course_id = course.id
      LEFT JOIN OutlinePlanningDay p ON p.fk_day = day.id AND p.fk_outline = topic.id
      LEFT JOIN DetailedPlanning d ON d.fk_course_day = day.id AND d.fk_outline_planning = topic.id
-     WHERE course.id = ? AND (p.fk_outline IS NOT NULL OR d.id IS NOT NULL)
+     WHERE course.id = ? AND ((p.fk_outline IS NOT NULL AND p.position > 0) OR d.id IS NOT NULL)
      GROUP BY topic.id, day.id, p.position
      ORDER BY day.id, p.position IS NULL, p.position, MIN(d.position), topic.id`,
     [courseId]
   );
-  const [days] = await db.query('SELECT id FROM Course_day WHERE fk_course_id = ? ORDER BY date, start_time, id', [courseId]);
+  const [days] = await db.query(`SELECT id FROM Course_day WHERE fk_course_id = ? ORDER BY ${dayOrder}`, [courseId]);
   const topics = await getAllOutlines(courseId, null, db);
+  // Position 0 marks an explicit class-specific removal; normal positions start at 1.
+  const [removed] = await db.query(`SELECT p.fk_outline FROM OutlinePlanningDay p
+    INNER JOIN Course_day day ON day.id = p.fk_day WHERE day.fk_course_id = ? AND p.position = 0`, [courseId]);
+  const suppressed = new Set(removed.map(item => item.fk_outline));
   // Explicit class assignments and existing detailed plans take precedence.
   const explicit = new Set(items.map(item => item.outlineId));
   for (const topic of topics) {
-    if (topic.day_index !== null && !explicit.has(topic.id) && days[topic.day_index]) {
+    if (topic.day_index !== null && !explicit.has(topic.id) && !suppressed.has(topic.id) && days[topic.day_index]) {
       items.push({ outlineId: topic.id, dayId: days[topic.day_index].id, position: topic.position + 1, linkedCount: 0 });
     }
   }
@@ -173,7 +178,10 @@ async function placeOutline(courseId, { outlineId, fromDayId, targetDayId, order
       }
     }
 
+    if (targetDayId === null && fromDayId !== null) await writePosition(db, outlineId, fromDayId, 0);
     if (targetDayId !== null) {
+      await db.query(`DELETE p FROM OutlinePlanningDay p INNER JOIN Course_day day ON day.id = p.fk_day
+        WHERE day.fk_course_id = ? AND p.fk_outline = ? AND p.position = 0`, [courseId, outlineId]);
       for (const [index, id] of orderedIds.entries()) {
         await writePosition(db, id, targetDayId, index + 1);
       }
