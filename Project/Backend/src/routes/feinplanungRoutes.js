@@ -1,5 +1,8 @@
 const express = require('express');
 const router = express.Router();
+router.use(require('../middlewares/validateBody'));
+const { validateId } = require('../middlewares/validateIds');
+for (const name of ['id', 'courseId', 'dayId', 'moduleId']) router.param(name, validateId);
 const feinplanungController = require('../controllers/feinplanungController');
 
 // Drag & Drop (muss vor /:id definiert werden)

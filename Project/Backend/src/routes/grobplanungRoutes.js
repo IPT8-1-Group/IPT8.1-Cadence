@@ -1,5 +1,8 @@
 const express = require('express');
 const router = express.Router();
+router.use(require('../middlewares/validateBody'));
+const { validateId } = require('../middlewares/validateIds');
+router.param('id', validateId);
 const grobplanungController = require('../controllers/grobplanungController');
 
 router.get('/', grobplanungController.getOutlines);

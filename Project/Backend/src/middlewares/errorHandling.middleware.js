@@ -6,10 +6,9 @@ const errorHandler = (err, req, res, next) => {
 
   logger.error('Request failed', {
     method: req.method,
-    path: req.originalUrl,
+    path: req.path,
     statusCode,
-    message: err.message,
-    stack: err.stack,
+    code: statusCode >= 500 ? 'INTERNAL_ERROR' : err.code,
   });
 
   if (res.headersSent) return next(err);

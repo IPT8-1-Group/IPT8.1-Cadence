@@ -1,5 +1,8 @@
 const express = require('express');
 const router = express.Router();
+router.use(require('../middlewares/validateBody'));
+const { validateId } = require('../middlewares/validateIds');
+for (const name of ['id', 'courseId', 'dayId', 'moduleId']) router.param(name, validateId);
 const kursController = require('../controllers/kursController');
 
 // Kurse

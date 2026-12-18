@@ -16,7 +16,8 @@ const app = express();
 
 app.use((req, res, next) => {
   const origin = req.headers.origin;
-  if (origin) {
+  const allowed = (process.env.CORS_ORIGINS || process.env.APP_URL || 'http://localhost:5173').split(',').map(value => value.trim());
+  if (origin && allowed.includes(origin)) {
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Access-Control-Allow-Credentials', 'true');
   } else {
