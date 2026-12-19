@@ -9,6 +9,9 @@ concurrency:
   group: ${{ github.workflow }} - ${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  JWT_SECRET: ci-only-secret-not-for-deployment
+
 defaults:
   run:
     working-directory: Project/Backend
