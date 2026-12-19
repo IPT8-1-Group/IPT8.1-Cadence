@@ -38,13 +38,24 @@ jobs:
         run: docker compose up -d --wait --wait-timeout 180 db
 
       - name: Datenbank testen & Ergebnisse auswerten
-        run: | 
-          make test-db | tee db-test.log
-          
-          if ! grep -Eq '[1-9][0-9]* Tests.*\|[[:space:]]*0 fehlgeschlagen' db-test.log; then
-            echo "Keine erfolgreiche Testzusammenfassung gefunden."
+        run: |
+          make test-db 2>&1 | tee db-test.log
+      
+          # ANSI-Farb- und Formatierungscodes entfernen
+          sed -E 's/\x1B\[[0-?]*[ -/]*[@-~]//g' \
+            db-test.log > db-test-clean.log
+      
+          if grep -Fq '[FAIL]' db-test-clean.log; then
+            echo "Datenbanktests fehlgeschlagen."
             exit 1
           fi
+      
+          if ! grep -Fq '[PASS]' db-test-clean.log; then
+            echo "Keine Testergebnisse gefunden."
+            exit 1
+          fi
+      
+          echo "Datenbanktests erfolgreich."
 
       - name: Fehler in Logs
         if: failure()
