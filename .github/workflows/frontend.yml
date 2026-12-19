@@ -12,6 +12,9 @@ concurrency:
 defaults:
     run:
       working-directory: Project/Frontend
+
+env:
+  JWT_SECRET: ci-only-secret-not-for-deployment
       
 permissions: 
   contents: read
