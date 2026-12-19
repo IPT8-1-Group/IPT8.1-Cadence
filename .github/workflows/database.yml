@@ -39,7 +39,7 @@ jobs:
 
       - name: Datenbank testen & Ergebnisse auswerten
         run: | 
-          make test-db | tee db-test.logs
+          make test-db | tee db-test.log
           
           if grep -Eq '(^|[[:space:]])FAIL([[:space:]]|$)' db-test.log; then
             echo "Datenbanktests fehlgeschlagen."
