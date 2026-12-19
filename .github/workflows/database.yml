@@ -41,12 +41,10 @@ jobs:
         run: | 
           make test-db | tee db-test.log
           
-          if grep -Eq '(^|[[:space:]])FAIL([[:space:]]|$)' db-test.log; then
-            echo "Datenbanktests fehlgeschlagen."
+          if ! grep -Eq '[1-9][0-9]* Tests.*\|[[:space:]]*0 fehlgeschlagen' db-test.log; then
+            echo "Keine erfolgreiche Testzusammenfassung gefunden."
             exit 1
           fi
-
-          grep -Eq '(^|[[:space:]])PASS([[:space:]]|$)' db-test.log
 
       - name: Fehler in Logs
         if: failure()
