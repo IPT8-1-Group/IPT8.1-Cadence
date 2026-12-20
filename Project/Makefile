@@ -34,7 +34,7 @@ unittest-frontend:
 	docker compose run --rm --no-deps frontend npm run test:unit -- --run
 
 integrationtest-frontend:
-	cd Frontend && node --env-file-if-exists=.env.e2e ./node_modules/@playwright/test/cli.js test e2e/integration
+	node Frontend/scripts/run-integration.mjs
 
 # frontend tests
 test-frontend: lint unittest-frontend
