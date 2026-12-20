@@ -17,6 +17,12 @@ defaults:
     run:
         working-directory: Project
 
+env:
+    CADENCE_E2E_API_URL: http://localhost:3000
+    VITE_API_URL: http://localhost:3000
+    CADENCE_E2E_USER_EMAIL: ${{ secrets.CADENCE_E2E_USER_EMAIL }}
+    CADENCE_E2E_USER_PASSWORD: ${{ secrets.CADENCE_E2E_USER_PASSWORD }}
+
 jobs:
     integrationtests-frontend:
         timeout-minutes: 10
