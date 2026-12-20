@@ -31,8 +31,12 @@ jobs:
                 cache: npm
                 cache-dependency-path: Project/Frontend/package-lock.json
                 
-            - run: npm ci
-            - run: make integrationtest-frontend
+            - name: Frontend-Abhängigkeiten installieren
+              run: npm ci
+              working-directory: Project/Frontend
+
+            - name: Integrationtests ausführen
+              run: make integrationtest-frontend
               working-directory: Project/Frontend
 
 
