@@ -1,0 +1,74 @@
+# Eigenständiger Stack: keine produktiven Volumes oder .env-Zugangsdaten verwenden.
+services:
+  db:
+    image: mariadb:11.4
+    environment:
+      MARIADB_DATABASE: cadence_integration
+      MARIADB_USER: cadence_integration
+      MARIADB_PASSWORD: ${CADENCE_TEST_DB_PASSWORD:?Testpasswort fehlt}
+      MARIADB_ROOT_PASSWORD: ${CADENCE_TEST_DB_ROOT_PASSWORD:?Root-Testpasswort fehlt}
+    volumes:
+      - integration_db:/var/lib/mysql
+      - ./Database/create.sql:/docker-entrypoint-initdb.d/01-create.sql:ro
+      - ./Database/changes:/migrations:ro
+    configs:
+      - source: run_migrations
+        target: /docker-entrypoint-initdb.d/02-migrations.sh
+    healthcheck:
+      test: [CMD, healthcheck.sh, --connect, --innodb_initialized]
+      interval: 2s
+      timeout: 5s
+      retries: 40
+      start_period: 20s
+
+  mailpit:
+    image: axllent/mailpit:v1
+    ports:
+      - 127.0.0.1:8026:8025
+
+  backend:
+    build:
+      context: ./Backend
+      dockerfile: Dockerfile
+    command: [node, src/server.js]
+    working_dir: /app
+    ports:
+      - 127.0.0.1:3001:3000
+    environment:
+      NODE_ENV: test
+      HOST: 0.0.0.0
+      PORT: '3000'
+      DB_HOST: db
+      DB_PORT: '3306'
+      DB_NAME: cadence_integration
+      DB_USER: cadence_integration
+      DB_PASSWORD: ${CADENCE_TEST_DB_PASSWORD}
+      JWT_SECRET: ${CADENCE_TEST_JWT_SECRET:?JWT-Testschlüssel fehlt}
+      APP_URL: http://localhost:5174
+      CORS_ORIGINS: http://localhost:5174
+      SMTP_HOST: mailpit
+      SMTP_PORT: '1025'
+      MAIL_FROM: Cadence Tests <cadence@example.test>
+      ADMIN_EMAIL: ${CADENCE_E2E_ADMIN_EMAIL}
+      ADMIN_PASSWORD: ${CADENCE_E2E_ADMIN_PASSWORD}
+    volumes:
+      - ./Database:/Database:ro
+    depends_on:
+      db:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/api/auth/me').then(r=>process.exit(r.status===401?0:1)).catch(()=>process.exit(1))"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+
+volumes:
+  integration_db:
+
+configs:
+  run_migrations:
+    content: |
+      docker_process_init_files /migrations/[0-9][0-9][0-9]_*.sql
