@@ -76,7 +76,7 @@ async function moduleEditHandler(moduleId: number, event: string) {
     }
     return
   }
-  if (event === 'duplicate' && !duplicateIsLoading.value) {
+  if (event === 'duplicate' && !duplicateIsLoading.value && !createModuleIsOpen.value) {
     duplicateIsLoading.value = true
 
     try {
@@ -87,15 +87,12 @@ async function moduleEditHandler(moduleId: number, event: string) {
         return
       }
 
-      createModuleError.value = null
-      createModuleInitialValues.value = {
+      openCreateModule({
         code: '',
         title: `${original.title} (Kopie)`,
         description: original.description ?? '',
         learningObjectives: [...original.learningObjectives],
-      }
-
-      createModuleIsOpen.value = true
+      })
     } finally {
       duplicateIsLoading.value = false
     }
@@ -149,35 +146,67 @@ async function onUpdateModule(module: UpdateModuleRequest) {
 
 // create module
 const createModuleIsOpen = ref<boolean>(false)
+const createModuleIsSaving = ref(false)
 const createModuleError = ref<string | null>(null)
-function switchCreateModule() {
-  createModuleIsOpen.value = !createModuleIsOpen.value
+const createdModuleId = ref<number | null>(null)
+
+function openCreateModule(initialValues?: CreateModuleRequestALearningObj) {
+  if (createModuleIsOpen.value) return
+  createModuleInitialValues.value = initialValues
+  createModuleError.value = null
+  createdModuleId.value = null
+  createModuleIsOpen.value = true
+}
+
+function resetCreateModule() {
+  createModuleIsOpen.value = false
   createModuleInitialValues.value = undefined
   createModuleError.value = null
+  createdModuleId.value = null
+}
+
+function closeCreateModule() {
+  if (!createModuleIsSaving.value) resetCreateModule()
 }
 
 async function onCreateModule(value: CreateModuleRequestALearningObj) {
-  const data = await moduleStore.createModule({
-    description: value.description,
-    title: value.title,
-    code: value.code,
-  })
+  if (!createModuleIsOpen.value || createModuleIsSaving.value) return
+  createModuleIsSaving.value = true
+  createModuleError.value = null
 
-  if (data?.id === null || data?.id === undefined)
-    return (createModuleError.value = moduleStore.error)
+  try {
+    let moduleId = createdModuleId.value
+    const retryingLearningObjectives = moduleId !== null
+    const learningObjectives = value.learningObjectives.map((text) => text.trim()).filter(Boolean)
 
-  await moduleStore.getModules()
-  moduleData.value = moduleStore.modulesData
+    if (moduleId === null) {
+      const data = await moduleStore.createModule({
+        description: value.description,
+        title: value.title,
+        code: value.code,
+      })
+      if (data?.id == null) {
+        createModuleError.value = moduleStore.error ?? 'Modul konnte nicht erstellt werden.'
+        return
+      }
 
-  const learningObjectives = value.learningObjectives
-    .map((text) => text.trim())
-    .filter((text) => text.length > 0)
+      moduleId = createdModuleId.value = data.id
+      const modules = await moduleStore.getModules()
+      if (modules) moduleData.value = modules
+    }
 
-  if (learningObjectives.length > 0)
-    await moduleStore.replaceLearningObjectives(data.id, learningObjectives)
-  if (moduleStore.error) return (createModuleError.value = moduleStore.error)
+    if (retryingLearningObjectives || learningObjectives.length > 0) {
+      const saved = await moduleStore.replaceLearningObjectives(moduleId, learningObjectives)
+      if (!saved) {
+        createModuleError.value = moduleStore.error ?? 'Lernziele konnten nicht gespeichert werden.'
+        return
+      }
+    }
 
-  createModuleIsOpen.value = false
+    resetCreateModule()
+  } finally {
+    createModuleIsSaving.value = false
+  }
 }
 
 async function onDeleteModule(id: number) {
@@ -237,7 +266,7 @@ async function onDeleteModule(id: number) {
         </label>
         <button
           type="button"
-          @click="switchCreateModule"
+          @click="openCreateModule()"
           class="lift-hover cursor-pointer flex h-10 w-auto shrink-0 items-center justify-center gap-2 rounded-lg bg-[var(--primary-color,#0A2A66)] px-4 text-sm font-medium text-white shadow-lg"
         >
           <i class="fa-solid fa-plus"></i>
@@ -249,12 +278,14 @@ async function onDeleteModule(id: number) {
       <CreateModule
         v-if="createModuleIsOpen"
         :initial-values="createModuleInitialValues"
-        @close="switchCreateModule"
+        :busy="createModuleIsSaving"
+        :created="createdModuleId !== null"
+        @close="closeCreateModule"
         @create="onCreateModule"
         class="mt-5"
       >
-        <p v-if="createModuleError" class="text-[var(--error-color)] text-xs my-2">
-          {{ createModuleError?.trim() }}
+        <p v-if="createModuleError" role="alert" class="text-[var(--error-color)] text-xs my-2">
+          {{ createModuleError.trim() }}
         </p>
       </CreateModule>
 

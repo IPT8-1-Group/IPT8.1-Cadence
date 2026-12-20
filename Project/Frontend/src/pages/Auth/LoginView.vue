@@ -8,6 +8,7 @@ import BgAuth from '@/components/ui/BgAuth.vue'
 
 const showPassword = ref(false)
 const error = ref<string | null>(null)
+const signingIn = ref(false)
 
 const password = ref<string>('')
 const email = ref<string>('')
@@ -17,6 +18,10 @@ const authStore = useAuthStore()
 const router = useRouter()
 const route = useRoute()
 async function sendLogin() {
+  if (signingIn.value) return
+  signingIn.value = true
+  error.value = null
+
   try {
     const valid = await authStore.login(email.value, password.value)
     if (valid)
@@ -24,6 +29,8 @@ async function sendLogin() {
     error.value = authStore.error
   } catch (e) {
     error.value = e instanceof Error ? e.message : 'Anmeldung fehlgeschlagen'
+  } finally {
+    signingIn.value = false
   }
 }
 </script>
@@ -43,6 +50,7 @@ async function sendLogin() {
     <div class="w-full max-w-md">
       <form
         @submit.prevent="sendLogin"
+        :aria-busy="signingIn"
         class="space-y-5 rounded-2xl border border-[var(--border-color)] bg-[var(--surface-color)] p-6 shadow-lg sm:p-8 -z-1"
         action="#"
       >
@@ -99,7 +107,8 @@ async function sendLogin() {
         </div>
         <button
           type="submit"
-          class="flex items-center justify-center gap-1 cursor-pointer lift-hover w-full rounded-xl bg-[var(--primary-color)] px-5 py-3 text-sm font-semibold text-[var(--text-color-white)] transition duration-200 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--primary-color)] focus-visible:ring-offset-2 active:scale-[0.98]"
+          :disabled="signingIn"
+          class="flex items-center justify-center gap-1 cursor-pointer lift-hover w-full rounded-xl bg-[var(--primary-color)] px-5 py-3 text-sm font-semibold text-[var(--text-color-white)] transition duration-200 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--primary-color)] focus-visible:ring-offset-2 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
         >
           Anmelden
           <Svg>

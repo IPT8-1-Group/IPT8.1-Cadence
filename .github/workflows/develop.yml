@@ -19,3 +19,7 @@ jobs:
 
   database:
     uses: ./.github/workflows/database.yml
+
+  integration:
+    needs: [frontend, backend, database]
+    uses: ./.github/workflows/integration.yml
