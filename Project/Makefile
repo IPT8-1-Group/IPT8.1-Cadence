@@ -46,8 +46,12 @@ unittest-backend:
 	cd Backend && npm run test:unit
 
 test-db:
-	docker compose exec -T db sh -c 'mariadb --batch --raw --skip-column-names -u "$$MARIADB_USER" -p"$$MARIADB_PASSWORD" "$$MARIADB_DATABASE"' < Database/test.sql
-	
+ifeq ($(OS),Windows_NT)
+	cmd.exe /d /c docker compose exec -T db sh -c "exec mariadb --batch --raw --skip-column-names -u \"$$MARIADB_USER\" -p\"$$MARIADB_PASSWORD\" \"$$MARIADB_DATABASE\"" < Database\test.sql
+else
+	docker compose exec -T db sh -c 'exec mariadb --batch --raw --skip-column-names -u "$$MARIADB_USER" -p"$$MARIADB_PASSWORD" "$$MARIADB_DATABASE"' < Database/test.sql
+endif
+
 test: test-backend test-frontend test-db
 
 # frontend lint
