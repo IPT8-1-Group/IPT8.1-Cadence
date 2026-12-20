@@ -120,3 +120,23 @@ describe('Modulweite Kurskontrollen', () => {
     })
   })
 })
+
+describe('[MOD-05] Grenzen der Modulfelder', () => {
+  it.each([
+    ['code', ' '.repeat(3)],
+    ['code', 'M'.repeat(21)],
+    ['title', ' '.repeat(3)],
+    ['title', 'T'.repeat(101)],
+    ['description', 'x'.repeat(256)],
+  ])('sendet kein Update für ungültiges Feld %s (%s)', async (field, value) => {
+    const w = open()
+    const fields = {
+      code: w.findAll('input[type="text"]')[0]!,
+      title: w.findAll('input[type="text"]')[1]!,
+      description: w.get('textarea'),
+    }
+    await fields[field as keyof typeof fields].setValue(value)
+    await submit()
+    expect(w.emitted('update')).toBeUndefined()
+  })
+})
