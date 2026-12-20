@@ -1,0 +1,39 @@
+name: Integration
+
+on: 
+    push:
+        branches: [develop, main]
+    workflow_dispatch:
+    workflow_call:
+
+concurrency:
+    group: integration-${{ github.workflow }} - ${{ github.ref }}
+    cancel-in-progress: true
+
+permissions: 
+    contents: read
+
+defaults:
+    run:
+        working-directory: Project
+
+jobs:
+    integrationtests-frontend:
+        timeout-minutes: 10
+
+        runs-on: ubuntu-22.04
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: actions/setup-node@v4
+              with:
+                node-version: 24
+                cache: npm
+                cache-dependency-path: Project/Frontend/package-lock.json
+                
+            - run: npm ci
+            - run: make integrationtest-frontend
+              working-directory: Project/Frontend
+
+
+    
