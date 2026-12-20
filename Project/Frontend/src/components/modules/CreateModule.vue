@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import { reactive } from 'vue'
 import Svg from '@/components/ui/Svg.vue'
-import type { CreateModuleRequest, CreateModuleRequestALearningObj } from '@/types/module.ts'
+import type { CreateModuleRequestALearningObj } from '@/types/module.ts'
 import PopUpLayout from '@/components/layout/PopUpLayout.vue'
 
 function addLernziel() {
-  return form.learningObjectives.push('')
+  if (!props.busy) form.learningObjectives.push('')
 }
 
 const props = defineProps<{
   initialValues?: CreateModuleRequestALearningObj
+  busy?: boolean
+  created?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -35,6 +37,7 @@ function onClose() {
 }
 
 function onCreate() {
+  if (props.busy) return
   emit('create', {
     code: form.code,
     title: form.title,
@@ -49,8 +52,14 @@ function onCreate() {
     @submit="onCreate"
     @close="onClose"
     title="Neues Modul erstellen"
-    submit-text="Modul erstellen"
+    :busy="busy"
+    :submit-text="busy ? 'Wird gespeichert …' : created ? 'Lernziele speichern' : 'Modul erstellen'"
   >
+    <p v-if="created && !busy" class="text-sm text-[var(--text-color-light)]">
+      Das Modul wurde bereits erstellt. Du kannst die Lernziele erneut speichern.
+    </p>
+    <slot />
+
     <div class="grid grid-cols-[1fr_1.6fr] gap-4">
       <div>
         <label class="mb-2 block text-[15px] font-semibold text-[color:var(--primary-color)]"
@@ -58,6 +67,7 @@ function onCreate() {
         >
         <input
           required
+          :disabled="busy || created"
           v-model="form.code"
           type="text"
           placeholder="z. B. M321"
@@ -70,6 +80,7 @@ function onCreate() {
         >
         <input
           required
+          :disabled="busy || created"
           v-model="form.title"
           type="text"
           placeholder="z. B. Verteilte Systeme"
@@ -83,6 +94,7 @@ function onCreate() {
         >Beschreibung</label
       >
       <textarea
+        :disabled="busy || created"
         v-model="form.description"
         rows="3"
         placeholder="Worum geht es in diesem Modul?"
@@ -99,6 +111,7 @@ function onCreate() {
         <input
           v-for="(lernziel, i) in form.learningObjectives"
           :key="i"
+          :disabled="busy"
           v-model="form.learningObjectives[i]"
           type="text"
           placeholder="z. B. REST-Schnittstellen anwenden"

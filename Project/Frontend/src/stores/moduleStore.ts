@@ -50,10 +50,14 @@ export const useModuleStore = defineStore('module', () => {
   }
 
   async function replaceLearningObjectives(moduleId: number, learningObjectives: string[]) {
-    return await runRequest(
-      () => replaceLearningObjectivesApi(moduleId, learningObjectives),
+    const success = await runRequest(
+      async () => {
+        await replaceLearningObjectivesApi(moduleId, learningObjectives)
+        return true
+      },
       'Lernziele konnten nicht gespeichert werden.'
     )
+    return success ?? false
   }
 
   return {
