@@ -1,4 +1,4 @@
-.PHONY: b bh u s d dv r rh test test-frontend test-backend test-db lint e2e
+.PHONY: b bh u s d dv r rh test test-frontend test-backend test-db lint e2e unittest-backend unittest-frontend integrationtest-frontend
 
 # build
 b: test
@@ -32,6 +32,9 @@ rh: dv bh
 
 unittest-frontend:
 	docker compose run --rm --no-deps frontend npm run test:unit -- --run
+
+integrationtest-frontend:
+	cd Frontend && node --env-file=.env.e2e ./node_modules/@playwright/test/cli.js test e2e/integration
 
 # frontend tests
 test-frontend: lint unittest-frontend
