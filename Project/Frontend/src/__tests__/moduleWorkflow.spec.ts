@@ -27,7 +27,7 @@ const existing = {
   statistics: { courseCount: 0, dayCount: 0, detailedEntryCount: 0 },
 }
 
-async function setup(learningError = false) {
+async function setup(learningFailures = 0) {
   const modules = [{ ...existing }]
   const requests = mockRequests((request) => {
     const { path, method, body } = request
@@ -50,7 +50,10 @@ async function setup(learningError = false) {
       return json({ error: 'Modulnummer bereits vergeben' }, 409)
     }
     if (method === 'PUT' && /^\/api\/modules\/\d+\/learning-objectives$/.test(path)) {
-      if (learningError) return json({ error: 'Lernziele nicht gespeichert' }, 500)
+      if (learningFailures > 0) {
+        learningFailures--
+        return json({ error: 'Lernziele nicht gespeichert' }, 500)
+      }
       return new Response(null, { status: 204 })
     }
     return unexpected(request)
@@ -120,7 +123,7 @@ it('[MOD-03] erstellt ein Modul und sendet Lernziele in Reihenfolge an die neue 
 })
 
 it('[MOD-04] erhält nach fehlgeschlagenem Lernziel-PUT beide Eingaben', async () => {
-  const { wrapper, requests } = await setup(true)
+  const { wrapper, requests } = await setup(1)
   const dialog = await fillModule(wrapper)
   await dialog.trigger('submit')
   await flushPromises()
@@ -135,19 +138,28 @@ it('[MOD-04] erhält nach fehlgeschlagenem Lernziel-PUT beide Eingaben', async (
   ).toEqual(['  APIs einsetzen  ', 'Daten modellieren'])
 })
 
-it.fails('[MOD-04] wiederholt das Lernziel-PUT ohne einen zweiten Modul-POST', async () => {
-  const { wrapper, requests } = await setup(true)
+it('[MOD-04] wiederholt das Lernziel-PUT ohne einen zweiten Modul-POST', async () => {
+  const { wrapper, requests } = await setup(1)
   const dialog = await fillModule(wrapper)
   await dialog.trigger('submit')
   await flushPromises()
   expect(requests.find(({ method }) => method === 'PUT')?.path).toBe(
     '/api/modules/2/learning-objectives',
   )
-  await dialog.trigger('submit')
+  const retryDialog = wrapper.get('[role="dialog"]')
+  expect(retryDialog.get('[placeholder="z. B. M321"]').attributes('disabled')).toBeDefined()
+  const objective = retryDialog.get('[placeholder="z. B. REST-Schnittstellen anwenden"]')
+  await objective.setValue('API-Fehler behandeln')
+  await retryDialog.trigger('submit')
   await flushPromises()
-  // Bekannter Produktfehler. Sobald der POST unterbleibt, schlägt test.fails fehl
-  // und die Markierung muss entfernt werden.
   expect(requests.filter(({ method }) => method === 'POST')).toHaveLength(1)
+  const puts = requests.filter(({ method }) => method === 'PUT')
+  expect(puts.map(({ path }) => path)).toEqual([
+    '/api/modules/2/learning-objectives',
+    '/api/modules/2/learning-objectives',
+  ])
+  expect(puts[1]?.body).toEqual({ learningObjectives: ['API-Fehler behandeln', 'Daten modellieren'] })
+  expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
 })
 
 it('[MOD-06/09] öffnet die Menüaktion ohne Kartennavigation und erhält Entwurf bei PATCH-Konflikt', async () => {
@@ -175,8 +187,8 @@ it('[MOD-06/09] öffnet die Menüaktion ohne Kartennavigation und erhält Entwur
   expect(title.element.value).toBe('Projektarbeit neu')
 })
 
-it.fails('[MOD-04] zeigt den Lernziel-Fehler im Erstellungsdialog', async () => {
-  const { wrapper } = await setup(true)
+it('[MOD-04] zeigt den Lernziel-Fehler im Erstellungsdialog', async () => {
+  const { wrapper } = await setup(1)
   await (await fillModule(wrapper)).trigger('submit')
   await flushPromises()
   expect(wrapper.get('[role="dialog"]').text()).toContain('Lernziele nicht gespeichert')

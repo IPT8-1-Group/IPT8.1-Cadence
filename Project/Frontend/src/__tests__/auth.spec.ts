@@ -436,10 +436,14 @@ it.each([401, 'network'] as const)('[AUTH-07] behandelt Logout-Fehler %s', async
   expect(fetchMock).toHaveBeenCalledTimes(2)
 })
 
-it.fails(
+it(
   '[AUTH-02] sendet bei erneutem Absenden während der Anmeldung keinen zweiten POST',
   async () => {
-    const fetchMock = vi.fn(() => new Promise<Response>(() => {}))
+    let finish!: (response: Response) => void
+    const pending = new Promise<Response>((resolve) => { finish = resolve })
+    const fetchMock = vi.fn()
+      .mockReturnValueOnce(pending)
+      .mockResolvedValueOnce(Response.json({ error: 'Falsche Zugangsdaten' }, { status: 401 }))
     vi.stubGlobal('fetch', fetchMock)
     const router = makeRouter()
     await router.push('/login')
@@ -448,8 +452,16 @@ it.fails(
       await wrapper.get('#email').setValue('anna@schule.test')
       await wrapper.get('#password').setValue('Beispiel123!')
       await wrapper.get('form').trigger('submit')
+      expect(wrapper.get('button[type="submit"]').attributes('disabled')).toBeDefined()
       await wrapper.get('form').trigger('submit')
       expect(fetchMock).toHaveBeenCalledTimes(1)
+
+      finish(Response.json({ error: 'Falsche Zugangsdaten' }, { status: 401 }))
+      await flushPromises()
+      expect(wrapper.get('button[type="submit"]').attributes('disabled')).toBeUndefined()
+      await wrapper.get('form').trigger('submit')
+      await flushPromises()
+      expect(fetchMock).toHaveBeenCalledTimes(2)
     } finally {
       wrapper.unmount()
     }
