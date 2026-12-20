@@ -44,7 +44,7 @@ describe('Module Store & Suche', () => {
     await store.getModules()
     expect(store.modulesData?.data).toHaveLength(2)
 
-    const created = await store.createModule({ code: 'M306', title: 'Projektarbeit', description: null })
+    const created = await store.createModule({ code: 'M306', title: 'Projektarbeit', description: '' })
     expect(created?.id).toBe(1)
 
     const patched = await store.patchModule(1, { title: 'Neu' })

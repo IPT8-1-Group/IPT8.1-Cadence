@@ -6,12 +6,15 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: ${{ github.workflow }} - ${{ github.ref }}
+  group: frontend-${{ github.workflow }} - ${{ github.ref }}
   cancel-in-progress: true
 
 defaults:
     run:
       working-directory: Project/Frontend
+
+env:
+  JWT_SECRET: ci-only-secret-not-for-deployment
       
 permissions: 
   contents: read
