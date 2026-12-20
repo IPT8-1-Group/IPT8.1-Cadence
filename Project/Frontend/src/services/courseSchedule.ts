@@ -22,7 +22,7 @@ export function scheduleDates(firstDate: string, count: number, weekdays: number
     next = shiftDate(next, 1)
     if (allowed.has(new Date(next + 'T00:00:00Z').getUTCDay())) result.push(next)
   }
-  if (result.at(-1)! > '2038-01-19')
+  if (result[result.length - 1]! > '2038-01-19')
     throw new Error('Die Unterrichtstermine müssen vor dem 20. Januar 2038 liegen.')
   return result
 }
