@@ -4,6 +4,7 @@ on:
   push:
     branches: [backend]
   workflow_dispatch: 
+  workflow_call:
 
 concurrency:
   group: backend-${{ github.workflow }} - ${{ github.ref }}
