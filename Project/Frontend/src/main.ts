@@ -1,5 +1,7 @@
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
+import PrimeVue from 'primevue/config'
+import Aura from '@primeuix/themes/aura'
 
 import App from './App.vue'
 import router from './router'
@@ -16,6 +18,12 @@ async function startApp() {
   const pinia = createPinia()
 
   app.use(pinia)
+  app.use(PrimeVue, {
+    theme: {
+      preset: Aura,
+      options: { darkModeSelector: '[data-theme="dark"]' },
+    },
+  })
   await useAuthStore(pinia).restoreSession()
 
   app.use(router)

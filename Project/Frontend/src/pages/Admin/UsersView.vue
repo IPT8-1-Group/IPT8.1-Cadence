@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import PopUpLayout from '@/components/layout/PopUpLayout.vue'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import ContextMenu from 'primevue/contextmenu'
 import AuthNavbar from '@/components/layout/AuthNavbar.vue'
 import SectionComp from '@/components/ui/SectionComp.vue'
 import { useAdminStore } from '@/stores/adminStore.ts'
@@ -174,9 +175,45 @@ async function submitCreate() {
   submitting.value = false
   showCreateModal.value = false
 }
+
+const contextMenu = ref<InstanceType<typeof ContextMenu> | null>(null)
+const menuItems = computed(() => {
+  const user = selected.value
+  if (!user) return []
+  const details = {
+    label: 'Details anzeigen',
+    icon: 'fa-solid fa-eye',
+    command: () => document.getElementById('admin-details')?.scrollIntoView({ block: 'nearest' }),
+  }
+  if (authStore.user?.id === user.id || isEditing.value) return [details]
+  return [
+    details,
+    {
+      label: 'Bearbeiten',
+      icon: 'fa-solid fa-pen',
+      command: startEdit,
+      disabled: submitting.value,
+    },
+    {
+      label: isActive(user) ? 'Deaktivieren' : 'Aktivieren',
+      icon: 'fa-solid fa-power-off',
+      command: toggleActive,
+      disabled: submitting.value,
+    },
+  ]
+})
+
+watch(selectedId, () => contextMenu.value?.hide())
+
+async function openMenu(event: MouseEvent, id: number) {
+  selectedId.value = id
+  await nextTick()
+  contextMenu.value?.show(event)
+}
 </script>
 
 <template>
+  <ContextMenu ref="contextMenu" :model="menuItems" />
   <AuthNavbar></AuthNavbar>
 
   <SectionComp>
@@ -282,6 +319,7 @@ async function submitCreate() {
             @keydown.enter.prevent="selectedId = user.id"
             @keydown.space.prevent="selectedId = user.id"
             @click="selectedId = user.id"
+            @contextmenu.prevent="openMenu($event, user.id)"
             :class="[
               selectedId === user.id
                 ? 'border-[var(--primary-color)] bg-[var(--hover-light-color)] shadow-sm max-lg:rounded-b-none max-lg:border-b-0 max-lg:transform-none! max-lg:[&_.fa-chevron-right]:rotate-90'
@@ -364,7 +402,7 @@ async function submitCreate() {
           </div>
         </div>
 
-        <div class="max-lg:order-1 lg:col-span-6">
+        <div id="admin-details" class="max-lg:order-1 lg:col-span-6">
           <div
             v-if="selected"
             class="border border-[var(--border-color)] bg-[var(--surface-color)] rounded-2xl p-4 sm:p-8 flex flex-col justify-between shadow-sm max-lg:-mt-3 max-lg:rounded-t-none max-lg:border-[var(--primary-color)] max-lg:[overflow-wrap:anywhere]"

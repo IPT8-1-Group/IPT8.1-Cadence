@@ -1,9 +1,11 @@
 <script lang="ts" setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import ContextMenu from 'primevue/contextmenu'
 import AuthNavbar from '@/components/layout/AuthNavbar.vue'
 import SectionComp from '@/components/ui/SectionComp.vue'
 import { useAdminStore } from '@/stores/adminStore.ts'
 import SubmitButton from '@/components/ui/SubmitButton.vue'
+
 
 const adminStore = useAdminStore()
 
@@ -104,9 +106,45 @@ async function handleReject() {
     selectedId.value = filteredRequests.value[0].id
   }
 }
+
+const contextMenu = ref<InstanceType<typeof ContextMenu> | null>(null)
+const menuItems = computed(() => {
+  const req = selected.value
+  if (!req) return []
+  const details = {
+    label: 'Details anzeigen',
+    icon: 'fa-solid fa-eye',
+    command: () => document.getElementById('admin-details')?.scrollIntoView({ block: 'nearest' }),
+  }
+  if (req.status !== 'pending') return [details]
+  return [
+    details,
+    {
+      label: req.linkExpired ? 'Erneut genehmigen' : 'Genehmigen',
+      icon: 'fa-solid fa-check',
+      command: handleApprove,
+      disabled: submitting.value,
+    },
+    {
+      label: 'Ablehnen',
+      icon: 'fa-solid fa-xmark',
+      command: handleReject,
+      disabled: submitting.value,
+    },
+  ]
+})
+
+watch(selectedId, () => contextMenu.value?.hide())
+
+async function openMenu(event: MouseEvent, id: number) {
+  selectedId.value = id
+  await nextTick()
+  contextMenu.value?.show(event)
+}
 </script>
 
 <template>
+  <ContextMenu ref="contextMenu" :model="menuItems" />
   <AuthNavbar></AuthNavbar>
 
   <SectionComp>
@@ -206,6 +244,7 @@ async function handleReject() {
             @keydown.enter.prevent="selectedId = req.id"
             @keydown.space.prevent="selectedId = req.id"
             @click="selectedId = req.id"
+            @contextmenu.prevent="openMenu($event, req.id)"
             :class="
               selectedId === req.id
                 ? 'border-[var(--primary-color)] bg-[var(--hover-light-color)] shadow-sm max-lg:rounded-b-none max-lg:border-b-0 max-lg:transform-none! max-lg:[&_.fa-chevron-right]:rotate-90'
@@ -253,7 +292,7 @@ async function handleReject() {
           </div>
         </div>
 
-        <div class="max-lg:order-1 lg:col-span-6">
+        <div id="admin-details" class="max-lg:order-1 lg:col-span-6">
           <div
             v-if="selected"
             class="border border-[var(--border-color)] bg-[var(--surface-color)] rounded-2xl p-4 sm:p-8 flex flex-col justify-between shadow-sm max-lg:-mt-3 max-lg:rounded-t-none max-lg:border-[var(--primary-color)] max-lg:[overflow-wrap:anywhere]"
