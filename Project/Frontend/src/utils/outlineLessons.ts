@@ -98,7 +98,7 @@ export function splitLessonSegments(
       duration: to - from,
     })
   }
-  const plannedEnd = lessons.at(-1)?.endMinute ?? 0
+  const plannedEnd = lessons[lessons.length - 1]?.endMinute ?? 0
   if (end > plannedEnd) {
     const from = Math.max(start, plannedEnd)
     result.push({

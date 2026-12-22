@@ -46,10 +46,12 @@ function readFields(body) {
   if (fields.topic === '') return null;
   const minutes = body.dur_min ?? body.duration;
   if (minutes !== undefined) {
+    if (typeof minutes !== 'number' && typeof minutes !== 'string') return null;
     fields.dur_min = Number(minutes);
     if (!Number.isSafeInteger(fields.dur_min) || fields.dur_min < 1 || fields.dur_min > 2147483647) return null;
   }
   if (body.fk_course_day !== undefined || body.dayId !== undefined) {
+    if (!validId(body.fk_course_day ?? body.dayId)) return null;
     fields.fk_course_day = Number(body.fk_course_day ?? body.dayId);
     if (!Number.isSafeInteger(fields.fk_course_day) || fields.fk_course_day < 1) return null;
   }

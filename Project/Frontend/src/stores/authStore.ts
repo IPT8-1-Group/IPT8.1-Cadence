@@ -99,10 +99,12 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   function changePassword(oldPassword: string, newPassword: string) {
-    return runRequest(
-      () => changePasswordApi(oldPassword, newPassword),
-      'Passwort konnte nicht geändert werden.',
-    )
+    const version = sessionVersion
+    return runRequest(async () => {
+      const result = await changePasswordApi(oldPassword, newPassword)
+      if (version === sessionVersion) clearSession()
+      return result
+    }, 'Passwort konnte nicht geändert werden.')
   }
 
   function checkRsaSession(request: typeof verifyApi, fallbackError: string) {

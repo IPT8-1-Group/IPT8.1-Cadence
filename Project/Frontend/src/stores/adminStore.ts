@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { ref, watch } from 'vue'
 import {
   approveAccessRequestApi,
+  createUserApi,
   getAccessRequestsApi,
   getUserByIdApi,
   getUsersApi,
@@ -11,7 +12,7 @@ import {
 import { useAuthStore } from '@/stores/authStore.ts'
 import { useRequestState } from '@/stores/requestState.ts'
 import type { AccessRequest } from '@/types/accessRequest.ts'
-import type { UpdateUserRequest } from '@/types/admin.ts'
+import type { CreateUserRequest, UpdateUserRequest } from '@/types/admin.ts'
 import type { User } from '@/types/auth.ts'
 
 export const useAdminStore = defineStore('admin', () => {
@@ -27,6 +28,10 @@ export const useAdminStore = defineStore('admin', () => {
     accessRequests.value = null
     error.value = null
   }, { flush: 'sync' })
+
+  function createUser(data: CreateUserRequest) {
+    return runRequest(() => createUserApi(data), 'Benutzer konnte nicht erstellt werden.')
+  }
 
   function getUsers() {
     return loadData(users, getUsersApi, 'Benutzer konnten nicht geladen werden.')
@@ -81,6 +86,6 @@ export const useAdminStore = defineStore('admin', () => {
 
   return {
     loading, error, users, accessRequests,
-    getUsers, getUserById, updateUser, getAccessRequests, approveAccessRequest, rejectAccessRequest,
+    createUser, getUsers, getUserById, updateUser, getAccessRequests, approveAccessRequest, rejectAccessRequest,
   }
 })

@@ -2,11 +2,9 @@ const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const authModel = require('../models/authModel');
 const { verifyKeyPair } = require('../utils/crypto');
-const { JWT_SECRET } = require('../middlewares/authMiddleware');
+const { JWT_SECRET } = require('../config/auth');
 
-function hashPassword(password) {
-  return crypto.createHash('sha256').update(password).digest('hex');
-}
+const { hashPassword, verifyPassword } = require('../utils/passwords');
 
 async function registerUser({ email, password, role = 'user', firstName = '', lastName = '', institution = '', jobTitle = '', func = '' }) {
   const hash = hashPassword(password);
@@ -15,13 +13,14 @@ async function registerUser({ email, password, role = 'user', firstName = '', la
 }
 
 async function loginUser(email, password) {
+  if (typeof email !== 'string' || typeof password !== 'string') return null;
+  email = email.trim();
   const user = await authModel.findUserByEmail(email);
   if (!user || !user.active) {
     return null;
   }
 
-  const hash = hashPassword(password);
-  if (user.password_hash !== hash && user.password_hash !== password) {
+  if (!verifyPassword(password, user.password_hash)) {
     return null;
   }
 
@@ -32,10 +31,10 @@ async function loginUser(email, password) {
   });
 
   const expiresAt = new Date(Date.now() + 5 * 60 * 1000);
-  await authModel.createToken(user.id, publicKey, expiresAt);
+  const sessionId = await authModel.createToken(user.id, publicKey, expiresAt);
 
   const token = jwt.sign(
-    { id: user.id, email: user.email, role: user.role },
+    { id: user.id, email: user.email, role: user.role, sid: sessionId },
     JWT_SECRET,
     { expiresIn: '8h' }
   );
@@ -58,11 +57,13 @@ async function loginUser(email, password) {
 }
 
 async function verifyToken(email, privateKey) {
+  if (typeof email !== 'string' || typeof privateKey !== 'string') return null;
   const tokens = await authModel.getActiveTokens(email);
   return tokens.find((t) => verifyKeyPair(t.public_key, privateKey));
 }
 
 async function refreshToken(email, privateKey) {
+  if (typeof email !== 'string' || typeof privateKey !== 'string') return false;
   const tokens = await authModel.getActiveTokens(email);
   const token = tokens.find((t) => verifyKeyPair(t.public_key, privateKey));
   if (!token) return false;
@@ -73,6 +74,7 @@ async function refreshToken(email, privateKey) {
 }
 
 async function logoutUser(email, privateKey) {
+  if (typeof email !== 'string' || typeof privateKey !== 'string') return false;
   const tokens = await authModel.getActiveTokens(email);
   const token = tokens.find((t) => verifyKeyPair(t.public_key, privateKey));
   if (!token) return false;
@@ -93,8 +95,12 @@ async function setPasswordWithToken(token, newPassword) {
   if (!user) return false;
 
   const hash = hashPassword(newPassword);
-  await authModel.clearResetToken(user.id, hash);
-  return true;
+  return authModel.transaction(async () => {
+    const consumed = await authModel.clearResetToken(user.id, hash, token);
+    if (!consumed) return false;
+    await authModel.deleteTokensForUser(user.id);
+    return true;
+  });
 }
 
 async function changePassword(userId, oldPassword, newPassword) {
@@ -106,14 +112,15 @@ async function changePassword(userId, oldPassword, newPassword) {
   if (!rows.length) return { success: false, error: 'Benutzer nicht gefunden' };
 
   const currentHash = rows[0].password_hash;
-  const oldHash = hashPassword(oldPassword);
-
-  if (currentHash !== oldHash && currentHash !== oldPassword) {
+  if (!verifyPassword(oldPassword, currentHash)) {
     return { success: false, error: 'Altes Passwort stimmt nicht' };
   }
 
   const newHash = hashPassword(newPassword);
-  await authModel.updateUserPassword(userId, newHash);
+  await authModel.transaction(async () => {
+    await authModel.updateUserPassword(userId, newHash);
+    await authModel.deleteTokensForUser(userId);
+  });
   return { success: true };
 }
 

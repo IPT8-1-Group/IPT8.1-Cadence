@@ -536,6 +536,7 @@ async function sendCreateCourse(data: CreateCourseRequest, schedule?: CourseSche
               </p>
               <button
                 type="button"
+                data-testid="edit-module-assessments"
                 :disabled="
                   !moduleData || planningLocked || isCreateCoursesVisible || moduleEditSaving
                 "

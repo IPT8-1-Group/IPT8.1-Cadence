@@ -413,7 +413,7 @@ function removeDay(day: CourseDay) {
   })
 }
 function removeLastDay() {
-  const day = days.value.at(-1)
+  const day = days.value[days.value.length - 1]
   if (day) removeDay(day)
 }
 function removeEditingDay() {

@@ -11,6 +11,7 @@ async function transaction(work) {
     return result;
   } catch (error) {
     await connection.rollback();
+    if (['ER_LOCK_DEADLOCK', 'ER_LOCK_WAIT_TIMEOUT', 'ER_CHECKREAD'].includes(error.code)) return { error: 'PLAN_CHANGED' };
     throw error;
   } finally {
     connection.release();
@@ -124,9 +125,6 @@ async function updateFeinplanung(id, fields) {
   return transaction(async db => {
     const original = await getFeinplanungById(id, db);
     if (!original) return null;
-    if (!await outlineBelongsToDay(db,
-      fields.fk_outline_planning === undefined ? original.fk_outline_planning : fields.fk_outline_planning,
-      fields.fk_course_day ?? original.fk_course_day)) return { error: 'OUTLINE_MODULE_MISMATCH' };
     if (fields.fk_course_day !== undefined) {
       const current = await getFeinplanungById(id, db);
       if (!current) return null;
@@ -137,6 +135,9 @@ async function updateFeinplanung(id, fields) {
       if (rows[0].fk_course_day !== current.fk_course_day) return { error: 'PLAN_CHANGED' };
       if (current.fk_course_day !== target) fields.position = await appendPosition(db, target);
     }
+    if (!await outlineBelongsToDay(db,
+      fields.fk_outline_planning === undefined ? original.fk_outline_planning : fields.fk_outline_planning,
+      fields.fk_course_day ?? original.fk_course_day)) return { error: 'OUTLINE_MODULE_MISMATCH' };
     if (Object.keys(fields).length) {
       await db.query('UPDATE DetailedPlanning SET ? WHERE id = ?', [fields, id]);
     }

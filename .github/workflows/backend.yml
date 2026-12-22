@@ -1,0 +1,66 @@
+name: Backend
+
+on: 
+  push:
+    branches: [backend]
+  workflow_dispatch: 
+  workflow_call:
+
+concurrency:
+  group: backend-${{ github.workflow }} - ${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  JWT_SECRET: ci-only-secret-not-for-deployment
+
+defaults:
+  run:
+    working-directory: Project/Backend
+
+permissions: 
+  contents: read
+
+jobs:
+  unittests:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: Project/Backend/package-lock.json
+
+      - run: npm ci
+      - run: make unittest-backend
+        working-directory: Project
+
+  linting:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+  
+    steps:
+      - uses: actions/checkout@v4
+  
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: Project/Backend/package-lock.json
+  
+      - run: npm ci
+      - run: npm run lint   
+
+  build:
+    needs: [linting, unittests]
+    runs-on: ubuntu-22.04  
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v4
+      - name: backend-image bauen
+        run: docker compose build backend
+        working-directory: Project

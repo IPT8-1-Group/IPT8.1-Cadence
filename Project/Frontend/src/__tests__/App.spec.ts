@@ -1,8 +1,9 @@
 import { describe, it, expect, beforeEach } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { mount, flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import App from '../App.vue'
+import AppBreadcrumb from '@/components/layout/AppBreadcrumb.vue'
 import router from '@/router'
 import { useAuthStore } from '@/stores/authStore.ts'
 import type { UserRole } from '@/types/auth.ts'
@@ -55,5 +56,57 @@ describe('App & Router', () => {
     auth.user = makeUser('admin')
     await router.push('/users')
     expect(router.currentRoute.value.name).toBe('Users')
+  })
+})
+
+describe('AppBreadcrumb', () => {
+  function createBreadcrumbRouter() {
+    return createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { name: 'Dashboard', path: '/dashboard', component: { template: '<div />' } },
+        { name: 'Modules', path: '/modules', component: { template: '<div />' } },
+        { name: 'ModuleDetail', path: '/moduledetail/:id', component: { template: '<div />' } },
+        { name: 'OutlinePlanning', path: '/outlinePlanning/:id', component: { template: '<div />' } },
+        { name: 'DetailedPlanning', path: '/detailedplanning/:id', component: { template: '<div />' } },
+      ],
+    })
+  }
+
+  it('bleibt auf Hauptseiten ohne Unterebene ausgeblendet', async () => {
+    const r = createBreadcrumbRouter()
+    for (const path of ['/dashboard', '/modules']) {
+      await r.push(path)
+      await r.isReady()
+      const wrapper = mount(AppBreadcrumb, { global: { plugins: [r] } })
+      expect(wrapper.find('nav').exists()).toBe(false)
+    }
+  })
+
+  it('zeigt den Pfad fuer Uebersicht, Grobplanung und Feinplanung mit Pfeilen', async () => {
+    const r = createBreadcrumbRouter()
+
+    await r.push('/moduledetail/5')
+    await r.isReady()
+    const detail = mount(AppBreadcrumb, { global: { plugins: [r] } })
+    expect(detail.findAll('a').map((l) => l.attributes('href'))).toEqual(['/modules'])
+    expect(detail.findAll('i.fa-chevron-right')).toHaveLength(1)
+
+    await r.push('/detailedplanning/5')
+    const fein = mount(AppBreadcrumb, { global: { plugins: [r] } })
+    expect(fein.text()).toContain('Feinplanung')
+    expect(fein.findAll('a').map((l) => l.attributes('href'))).toEqual(['/modules', '/moduledetail/5'])
+    expect(fein.findAll('i.fa-chevron-right')).toHaveLength(2)
+  })
+
+  it('navigiert beim Klick auf einen Breadcrumb-Link zurueck', async () => {
+    const r = createBreadcrumbRouter()
+    await r.push('/outlinePlanning/7')
+    await r.isReady()
+
+    const wrapper = mount(AppBreadcrumb, { global: { plugins: [r] } })
+    await wrapper.find('a[href="/moduledetail/7"]').trigger('click')
+    await flushPromises()
+    expect(r.currentRoute.value.path).toBe('/moduledetail/7')
   })
 })

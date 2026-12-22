@@ -1,0 +1,74 @@
+name: database
+
+on: 
+  push:
+    branches: [database]
+  workflow_dispatch: 
+  workflow_call:
+
+concurrency:
+  group: database-${{ github.workflow }} - ${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: Project
+
+env:
+  DB_NAME: cadence_test
+  DB_USER: cadence_test_user
+  DB_PASSWORD: ci_database_password
+  DB_ROOT_PASSWORD: ci_root_password
+  DB_PORT_HOST: "3307"
+  JWT_SECRET: ci-only-secret-not-for-deployment
+  APP_URL: http://localhost:5173
+  CORS_ORIGINS: http://localhost:5173
+
+permissions: 
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Datenbank starten
+        run: docker compose up -d --wait --wait-timeout 180 db
+
+      - name: Datenbank testen & Ergebnisse auswerten
+        run: |
+          make test-db 2>&1 | tee db-test.log
+      
+          # ANSI-Farb- und Formatierungscodes entfernen
+          sed -E 's/\x1B\[[0-?]*[ -/]*[@-~]//g' \
+            db-test.log > db-test-clean.log
+      
+          if grep -Fq '[FAIL]' db-test-clean.log; then
+            echo "Datenbanktests fehlgeschlagen."
+            exit 1
+          fi
+      
+          if ! grep -Fq '[PASS]' db-test-clean.log; then
+            echo "Keine Testergebnisse gefunden."
+            exit 1
+          fi
+      
+          echo "Datenbanktests erfolgreich."
+
+      - name: Fehler in Logs
+        if: failure()
+        run: docker compose logs --no-color db
+
+      - name: Testumgebung entfernen
+        if: always()
+        run: docker compose down -v
+
+
+
+
+
+
+      
