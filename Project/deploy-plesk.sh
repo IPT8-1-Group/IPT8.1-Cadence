@@ -4,7 +4,7 @@ set -eu
 # An die auf eurem Plesk installierte Node-Version anpassen.
 export PATH="/opt/plesk/node/24/bin:$PATH"
 
-PROJECT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+PROJECT_DIR=$(CDPATH= cd -- "${0%/*}" && pwd)
 
 # Frontend inklusive Build-Werkzeugen installieren und bauen.
 cd "$PROJECT_DIR/Frontend"
