@@ -70,6 +70,11 @@ jobs:
           cp Project/Backend/package-lock.json deploy/app/
           cp -R Project/Backend/src deploy/app/
 
+          # SQL files must remain outside public/.
+          mkdir -p deploy/app/database
+          cp Project/Database/create.sql deploy/app/database/
+          cp -R Project/Database/changes deploy/app/database/
+
           cp -R Project/Frontend/dist/. deploy/app/public/
 
           printf '{"commit":"%s"}\n' \
