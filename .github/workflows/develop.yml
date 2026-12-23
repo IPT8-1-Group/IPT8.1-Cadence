@@ -31,18 +31,91 @@ jobs:
   
   deploy:
     needs: [integration]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' ||
+       github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-22.04
-    timeout-minutes: 5
+    timeout-minutes: 20
 
     steps:
-      - name: Plesk-Deployment auslösen
+      - name: Repository auschecken
+        uses: actions/checkout@v4
+
+      - name: Node.js einrichten
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: Project/Frontend/package-lock.json
+
+      - name: Frontend-Abhängigkeiten installieren
+        working-directory: Project/Frontend
+        run: npm ci
+
+      - name: Frontend bauen
+        working-directory: Project/Frontend
         env:
-          PLESK_WEBHOOK_URL: ${{ secrets.PLESK_WEBHOOK_URL }}
+          VITE_API_URL: ""
         run: |
-          test -n "$PLESK_WEBHOOK_URL"
-          curl --fail --silent --show-error \
-            --connect-timeout 15 \
-            --max-time 120 \
-            --request POST \
-            "$PLESK_WEBHOOK_URL"
+          npm run build
+          test -s dist/index.html
+
+      - name: Deployment-Dateien vorbereiten
+        run: |
+          mkdir -p deploy/app/public deploy/restart
+
+          cp Project/Backend/app.js deploy/app/
+          cp Project/Backend/package.json deploy/app/
+          cp Project/Backend/package-lock.json deploy/app/
+          cp -R Project/Backend/src deploy/app/
+
+          cp -R Project/Frontend/dist/. deploy/app/public/
+
+          printf '{"commit":"%s"}\n' \
+            "$GITHUB_SHA" > deploy/app/public/deployment.json
+
+          printf '%s-%s-%s\n' \
+            "$GITHUB_SHA" \
+            "$GITHUB_RUN_ID" \
+            "$GITHUB_RUN_ATTEMPT" \
+            > deploy/restart/restart.txt
+
+      - name: Backend und Frontend per FTPS bereitstellen
+        uses: SamKirkland/FTP-Deploy-Action@v4.4.0
+        with:
+          server: ${{ secrets.FTPS_SERVER }}
+          port: ${{ secrets.FTPS_PORT }}
+          username: ${{ secrets.FTPS_USERNAME }}
+          password: ${{ secrets.FTPS_PASSWORD }}
+          protocol: ftps
+          security: strict
+          local-dir: ./deploy/app/
+          server-dir: ${{ secrets.FTPS_BACKEND_DIR }}
+          state-name: .cadence-app-sync.json
+          dangerous-clean-slate: false
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/node_modules
+            **/node_modules/**
+            **/.env
+            **/.env.*
+            tmp
+            tmp/**
+            logs
+            logs/**
+
+      - name: App-Neustart per FTPS anfordern
+        uses: SamKirkland/FTP-Deploy-Action@v4.4.0
+        with:
+          server: ${{ secrets.FTPS_SERVER }}
+          port: ${{ secrets.FTPS_PORT }}
+          username: ${{ secrets.FTPS_USERNAME }}
+          password: ${{ secrets.FTPS_PASSWORD }}
+          protocol: ftps
+          security: strict
+          local-dir: ./deploy/restart/
+          server-dir: ${{ secrets.FTPS_BACKEND_DIR }}tmp/
+          state-name: .cadence-restart-sync.json
+          dangerous-clean-slate: false
