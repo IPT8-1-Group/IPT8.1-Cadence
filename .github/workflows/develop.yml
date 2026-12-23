@@ -23,3 +23,22 @@ jobs:
   integration:
     needs: [frontend, backend, database]
     uses: ./.github/workflows/integration.yml
+    secrets: inherit
+  
+  deploy:
+    needs: [integration]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+
+    steps:
+      - name: Plesk-Deployment auslösen
+        env:
+          PLESK_WEBHOOK_URL: ${{ secrets.PLESK_WEBHOOK_URL }}
+        run: |
+          test -n "$PLESK_WEBHOOK_URL"
+          curl --fail --silent --show-error \
+            --connect-timeout 15 \
+            --max-time 120 \
+            --request POST \
+            "$PLESK_WEBHOOK_URL"
