@@ -1,4 +1,4 @@
-name: develop
+name: CI und Deployment
 
 on: 
   push:
@@ -9,6 +9,10 @@ on:
 
 permissions:
   contents: read
+
+concurrency:
+  group: cadence-${{ github.ref }}
+  cancel-in-progress: false  
 
 jobs:
   frontend:
