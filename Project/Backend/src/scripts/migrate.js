@@ -234,7 +234,11 @@ async function runMigrations(options = {}) {
         try {
           await connection.query("UPDATE SchemaMigration SET status = 'failed', error_code = ? WHERE name = ?", [code, migration.name]);
         } catch { /* A lost connection leaves a 'running' record, which also blocks retries. */ }
-        throw new Error(`Migration ${migration.name} fehlgeschlagen (${code}). Teilweise DDL-Aenderungen sind moeglich; nicht blind erneut ausfuehren.`);
+        throw new Error(
+          `Migration ${migration.name} fehlgeschlagen (${code}). ` +
+          'Teilweise DDL-Aenderungen sind moeglich; nicht blind erneut ausfuehren.',
+          { cause: error },
+        );
       }
       log.info(`[Migration] OK ${migration.name}`);
     }
