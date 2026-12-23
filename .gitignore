@@ -10,10 +10,16 @@ dist/
 .env
 .env.*
 !.env.example
+!.env.e2e.example
 
 # Logs
 logs/
 *.log
+
+test-results/
+test-results-integration/
+playwright-report-integration/
+playwright-report/
 
 # Testbereich
 coverage/

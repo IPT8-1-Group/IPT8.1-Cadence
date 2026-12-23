@@ -4,9 +4,10 @@ on:
   push:
     branches: [database]
   workflow_dispatch: 
+  workflow_call:
 
 concurrency:
-  group: ${{ github.workflow }} - ${{ github.ref }}
+  group: database-${{ github.workflow }} - ${{ github.ref }}
   cancel-in-progress: true
 
 defaults:
@@ -38,15 +39,24 @@ jobs:
         run: docker compose up -d --wait --wait-timeout 180 db
 
       - name: Datenbank testen & Ergebnisse auswerten
-        run: | 
-          make test-db | tee db-test.logs
-          
-          if grep -Eq '(^|[[:space:]])FAIL([[:space:]]|$)' db-test.log; then
+        run: |
+          make test-db 2>&1 | tee db-test.log
+      
+          # ANSI-Farb- und Formatierungscodes entfernen
+          sed -E 's/\x1B\[[0-?]*[ -/]*[@-~]//g' \
+            db-test.log > db-test-clean.log
+      
+          if grep -Fq '[FAIL]' db-test-clean.log; then
             echo "Datenbanktests fehlgeschlagen."
             exit 1
           fi
-
-          grep -Eq '(^|[[:space:]])PASS([[:space:]]|$)' db-test.log
+      
+          if ! grep -Fq '[PASS]' db-test-clean.log; then
+            echo "Keine Testergebnisse gefunden."
+            exit 1
+          fi
+      
+          echo "Datenbanktests erfolgreich."
 
       - name: Fehler in Logs
         if: failure()

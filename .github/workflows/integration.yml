@@ -1,0 +1,50 @@
+name: Integration
+
+on: 
+    workflow_dispatch:
+    workflow_call:
+
+concurrency:
+    group: integration-${{ github.workflow }} - ${{ github.ref }}
+    cancel-in-progress: true
+
+permissions: 
+    contents: read
+
+defaults:
+    run:
+        working-directory: Project
+
+env:
+    CADENCE_E2E_API_URL: http://localhost:3000
+    VITE_API_URL: http://localhost:3000
+    CADENCE_E2E_USER_EMAIL: ${{ secrets.CADENCE_E2E_USER_EMAIL }}
+    CADENCE_E2E_USER_PASSWORD: ${{ secrets.CADENCE_E2E_USER_PASSWORD }}
+
+jobs:
+    integrationtests-frontend:
+        timeout-minutes: 10
+
+        runs-on: ubuntu-22.04
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: actions/setup-node@v4
+              with:
+                node-version: 24
+                cache: npm
+                cache-dependency-path: Project/Frontend/package-lock.json
+                
+            - name: Frontend-Abhängigkeiten installieren
+              run: npm ci
+              working-directory: Project/Frontend
+
+            - name: Playwright installieren
+              run: npx playwright install --with-deps chromium
+              working-directory: Project/Frontend
+
+            - name: Integrationstests ausführen
+              run: make integrationtest-frontend
+
+
+    
