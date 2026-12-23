@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import PopUpLayout from '@/components/layout/PopUpLayout.vue'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, shallowRef, watch } from 'vue'
+import ContextMenu from 'primevue/contextmenu'
+import type { MenuItem } from 'primevue/menuitem'
 import Draggable from 'vuedraggable'
 import Svg from '@/components/ui/Svg.vue'
 import Divider from '@/components/ui/Divider.vue'
@@ -295,6 +297,73 @@ function move(entry: Feinplanung, target: number) {
   )
 }
 
+const contextMenu = ref<InstanceType<typeof ContextMenu> | null>(null)
+const actions = shallowRef<MenuItem[]>([])
+watch([locked, plan, displayDays], () => contextMenu.value?.hide())
+
+async function showActions(event: MouseEvent, items: MenuItem[]) {
+  if (locked.value) return
+  event.preventDefault()
+  actions.value = items
+  await nextTick()
+  contextMenu.value?.show(event)
+}
+
+function showDayMenu(event: MouseEvent, id: number) {
+  void showActions(event, [
+    {
+      label: 'Tag anzeigen',
+      icon: 'fa-solid fa-calendar-day',
+      disabled: id === activeDayId.value,
+      command: () => selectDay(id),
+    },
+    {
+      label: 'Eintrag hinzufügen',
+      icon: 'fa-solid fa-plus',
+      command: async () => {
+        if (id !== activeDayId.value || loadError.value) await load(() => readPlan(id))
+        if (!locked.value && !loadError.value && plan.value?.day.id === id) openEditor('new')
+      },
+    },
+  ])
+}
+
+function showEntryMenu(event: MouseEvent, entry: Feinplanung, index: number) {
+  if (event.target instanceof Element && event.target.closest('input, textarea')) return
+  const targets = displayDays.value.flatMap((day, i) =>
+    day.id === activeDayId.value
+      ? []
+      : [{ label: `${i + 1}. Tag`, command: () => move(entry, day.id) }],
+  )
+  void showActions(event, [
+    { label: 'Bearbeiten', icon: 'fa-solid fa-pen', command: () => openEditor(entry) },
+    {
+      label: 'Nach oben',
+      icon: 'fa-solid fa-arrow-up',
+      disabled: index === 0,
+      command: () => step(index, -1),
+    },
+    {
+      label: 'Nach unten',
+      icon: 'fa-solid fa-arrow-down',
+      disabled: index + 1 === plan.value?.entries.length,
+      command: () => step(index, 1),
+    },
+    {
+      label: 'Verschieben nach',
+      icon: 'fa-solid fa-calendar-days',
+      visible: targets.length > 0,
+      items: targets,
+    },
+    { separator: true },
+    {
+      label: 'Löschen',
+      icon: 'fa-solid fa-trash',
+      command: () => { pendingDelete.value = entry },
+    },
+  ])
+}
+
 function runRowAction(entry: Feinplanung, event: Event) {
   const select = event.currentTarget as HTMLSelectElement
   const action = select.value
@@ -371,6 +440,7 @@ function closeEditor() {
 </script>
 
 <template>
+  <ContextMenu v-if="actions.length" ref="contextMenu" :model="actions" />
   <slot
     name="header"
     :can-add-entry="!!plan && !loadError"
@@ -685,6 +755,7 @@ function closeEditor() {
               >
                 <template #item="{ element: row, index }">
                   <tr
+                    @contextmenu="showEntryMenu($event, row, index)"
                     class="max-lg:relative max-lg:mx-4 max-lg:mb-4 max-lg:grid max-lg:grid-cols-6 max-lg:gap-3 max-lg:rounded-xl max-lg:border max-lg:border-[var(--border-color)] max-lg:bg-[var(--background-color)] max-lg:p-4"
                   >
                     <td
@@ -908,6 +979,7 @@ function closeEditor() {
               :title="day.date === null ? undefined : courseDate(day.date)"
               class="cursor-pointer border-x border-b-3 border-x-[var(--border-color)] border-b-transparent px-4 py-2 font-semibold whitespace-nowrap text-[var(--text-color-light)] select-none aria-pressed:border-b-[var(--secondary-color)] aria-pressed:bg-[var(--surface-color)] aria-pressed:text-[var(--text-color)] sm:px-6"
               @click="selectDay(day.id)"
+              @contextmenu="showDayMenu($event, day.id)"
             >
               {{ index + 1 }}. Tag
             </button>

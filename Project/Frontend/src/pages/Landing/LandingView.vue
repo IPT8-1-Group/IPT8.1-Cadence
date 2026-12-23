@@ -104,16 +104,14 @@ const extraEntry: Entry = { id: 6, topic: 'Vertiefung', desc: 'Zusatzaufgabe VLS
 const demoLabels = ['Ausgangslage', 'Umgestellt', 'Zeile ergänzt']
 const demoStep = ref(0)
 
-const demoEntries = computed<Entry[]>(() => {
-  if (demoStep.value === 0) return baseEntries
-  const reordered = [baseEntries[0]!, baseEntries[2]!, baseEntries[1]!, ...baseEntries.slice(3)]
-  return demoStep.value === 1 ? reordered : [...reordered, extraEntry]
-})
+const reorderedEntries = [baseEntries[0]!, baseEntries[2]!, baseEntries[1]!, ...baseEntries.slice(3)]
+const demoEntrySets: Entry[][] = [baseEntries, reorderedEntries, [...reorderedEntries, extraEntry]]
 
 const clock = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
-const demoRows = computed(() => {
+
+const demoStates = demoEntrySets.map((entries) => {
   let offset = 0
-  return demoEntries.value.map((entry) => {
+  const rows = entries.map((entry) => {
     const from = offset
     offset += entry.dur
     return {
@@ -123,9 +121,10 @@ const demoRows = computed(() => {
       over: offset > dayAvailable,
     }
   })
+  return { rows, total: offset, over: offset - dayAvailable }
 })
-const demoTotal = computed(() => demoEntries.value.reduce((sum, e) => sum + e.dur, 0))
-const demoOver = computed(() => demoTotal.value - dayAvailable)
+
+const demoRows = computed(() => demoStates[demoStep.value]?.rows ?? [])
 
 let demoTimer: number | undefined
 function setDemo(step: number) {
@@ -313,7 +312,7 @@ onBeforeUnmount(() => window.clearInterval(demoTimer))
                       <i v-if="row.dragging" class="fa-solid fa-arrow-pointer lp-topic__cursor"></i>
                     </span>
                     <span v-for="(d, ci) in row.dates" :key="ci" class="lp-outline__date"><i class="lp-dot"></i>{{ d
-                      }}</span>
+                    }}</span>
                   </div>
                 </template>
               </div>
@@ -420,8 +419,13 @@ onBeforeUnmount(() => window.clearInterval(demoTimer))
                 <strong>Unterrichtsablauf</strong>
                 <span class="lp-chip lp-chip--outline">Mo, 11. Nov · 08:00 – 09:30</span>
               </div>
-              <span class="lp-chip" :class="demoOver > 0 ? 'lp-chip--error' : 'lp-chip--success'">
-                {{ demoTotal }} Min. geplant<template v-if="demoOver > 0"> · {{ demoOver }} Min. überplant</template>
+              <span class="lp-stack lp-stack--end">
+                <span v-for="(state, s) in demoStates" :key="s" class="lp-chip"
+                  :class="[state.over > 0 ? 'lp-chip--error' : 'lp-chip--success', { 'is-hidden': s !== demoStep }]"
+                  :aria-hidden="s !== demoStep">
+                  {{ state.total }} Min. geplant<template v-if="state.over > 0"> · {{ state.over }} Min.
+                    überplant</template>
+                </span>
               </span>
             </div>
 
@@ -430,20 +434,35 @@ onBeforeUnmount(() => window.clearInterval(demoTimer))
                 <span>Zeit total</span><span class="hide-sm">Zeit Lektion</span><span>Inhalt</span>
                 <span class="hide-md">Methode</span><span class="hide-md">Mittel</span>
               </div>
-              <TransitionGroup name="lp-list" tag="div">
-                <div v-for="r in demoRows" :key="r.id" class="lp-table__row"
-                  :class="{ 'is-focus': demoStep > 0 && r.id === 3, 'is-over': r.over }">
-                  <span class="lp-min"><i class="fa-solid fa-grip-vertical lp-grip"></i>{{ r.timeRange }}</span>
-                  <span class="hide-sm lp-segs">
-                    <span v-for="seg in r.segments" :key="seg.key" class="lp-seg" :style="{ '--c': seg.color }">
-                      <i class="lp-dot"></i><span><b>{{ seg.title }}</b>{{ seg.range }}</span>
+              <div class="lp-stack">
+                <TransitionGroup name="lp-list" tag="div">
+                  <div v-for="r in demoRows" :key="r.id" class="lp-table__row"
+                    :class="{ 'is-focus': demoStep > 0 && r.id === 3, 'is-over': r.over }">
+                    <span class="lp-min"><i class="fa-solid fa-grip-vertical lp-grip"></i>{{ r.timeRange }}</span>
+                    <span class="hide-sm lp-segs">
+                      <span v-for="seg in r.segments" :key="seg.key" class="lp-seg" :style="{ '--c': seg.color }">
+                        <i class="lp-dot"></i><span><b>{{ seg.title }}</b>{{ seg.range }}</span>
+                      </span>
                     </span>
-                  </span>
-                  <span><strong>{{ r.topic }} <em>{{ r.dur }} Min</em></strong><small>{{ r.desc }}</small></span>
-                  <span class="hide-md"><span class="lp-tag">{{ r.method }}</span></span>
-                  <span class="hide-md">{{ r.medium }}</span>
+                    <span><strong>{{ r.topic }} <em>{{ r.dur }} Min</em></strong><small>{{ r.desc }}</small></span>
+                    <span class="hide-md"><span class="lp-tag">{{ r.method }}</span></span>
+                    <span class="hide-md">{{ r.medium }}</span>
+                  </div>
+                </TransitionGroup>
+                <div v-for="(state, s) in demoStates" :key="s" class="is-hidden" aria-hidden="true">
+                  <div v-for="r in state.rows" :key="r.id" class="lp-table__row">
+                    <span class="lp-min"><i class="fa-solid fa-grip-vertical lp-grip"></i>{{ r.timeRange }}</span>
+                    <span class="hide-sm lp-segs">
+                      <span v-for="seg in r.segments" :key="seg.key" class="lp-seg" :style="{ '--c': seg.color }">
+                        <i class="lp-dot"></i><span><b>{{ seg.title }}</b>{{ seg.range }}</span>
+                      </span>
+                    </span>
+                    <span><strong>{{ r.topic }} <em>{{ r.dur }} Min</em></strong><small>{{ r.desc }}</small></span>
+                    <span class="hide-md"><span class="lp-tag">{{ r.method }}</span></span>
+                    <span class="hide-md">{{ r.medium }}</span>
+                  </div>
                 </div>
-              </TransitionGroup>
+              </div>
             </div>
           </div>
 
@@ -472,7 +491,7 @@ onBeforeUnmount(() => window.clearInterval(demoTimer))
       </section>
     </main>
 
-    <LandingFooter/>
+    <LandingFooter />
   </div>
 </template>
 
@@ -2017,6 +2036,24 @@ a {
   color: var(--error-color);
 }
 
+.lp-stack {
+  display: grid;
+}
+
+.lp-stack>* {
+  grid-area: 1 / 1;
+  align-self: start;
+}
+
+.lp-stack--end {
+  justify-items: end;
+}
+
+.lp-stack .is-hidden {
+  visibility: hidden;
+  pointer-events: none;
+}
+
 .lp-list-move,
 .lp-list-enter-active {
   transition: all 0.55s var(--lp-ease);
@@ -2057,7 +2094,7 @@ a {
 
 @media (max-width: 860px) {
   .lp-table__row {
-    grid-template-columns: 130px minmax(0, 1fr);
+    grid-template-columns: 120px 180px minmax(0, 1fr);
   }
 
   .hide-md {
