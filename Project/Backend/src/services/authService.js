@@ -83,6 +83,23 @@ async function logoutUser(email, privateKey) {
   return true;
 }
 
+// JWT identifies the exact server session, including after a browser reload.
+async function logoutSession(accessToken) {
+  if (typeof accessToken !== 'string' || !accessToken) return false;
+  let decoded;
+  try {
+    decoded = jwt.verify(accessToken, JWT_SECRET);
+  } catch (error) {
+    if (['JsonWebTokenError', 'TokenExpiredError', 'NotBeforeError'].includes(error.name)) return false;
+    throw error;
+  }
+  if (!decoded || typeof decoded !== 'object' ||
+      !Number.isSafeInteger(decoded.id) || decoded.id < 1 ||
+      !Number.isSafeInteger(decoded.sid) || decoded.sid < 1) return false;
+
+  return authModel.deleteTokenForUser(decoded.sid, decoded.id);
+}
+
 async function createPasswordResetToken(userId) {
   const token = crypto.randomBytes(32).toString('hex');
   const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 Stunden gueltig
@@ -131,6 +148,7 @@ module.exports = {
   verifyToken,
   refreshToken,
   logoutUser,
+  logoutSession,
   createPasswordResetToken,
   setPasswordWithToken,
   changePassword,

@@ -129,6 +129,11 @@ async function deleteToken(tokenId) {
   await pool.query('DELETE FROM `Token` WHERE id = ?', [tokenId]);
 }
 
+async function deleteTokenForUser(tokenId, userId) {
+  const [result] = await pool.query('DELETE FROM `Token` WHERE id = ? AND fk_user_id = ?', [tokenId, userId]);
+  return result.affectedRows === 1;
+}
+
 // Access Requests
 async function createAccessRequest({ firstName, lastName, email, institution, jobTitle, additionalInfo }) {
   const [result] = await pool.query(
@@ -205,6 +210,7 @@ module.exports = {
   createToken,
   updateTokenExpiry,
   deleteToken,
+  deleteTokenForUser,
   createAccessRequest,
   findPendingAccessRequestByEmail,
   getAllAccessRequests,
