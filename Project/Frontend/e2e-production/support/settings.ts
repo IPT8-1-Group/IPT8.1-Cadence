@@ -36,6 +36,28 @@ export function testAddress(template: string, id: string): string {
   return email
 }
 
+export function assertOnboardingSettings(env: NodeJS.ProcessEnv = process.env): void {
+  const missing = [
+    'CADENCE_PROD_REQUEST_EMAIL',
+    'CADENCE_PROD_IMAP_HOST',
+    'CADENCE_PROD_IMAP_USER',
+    'CADENCE_PROD_IMAP_PASSWORD',
+  ].filter((name) => !env[name]?.trim())
+  const flags = ['CADENCE_PROD_ALLOW_WRITES', 'CADENCE_PROD_ALLOW_ONBOARDING']
+    .filter((name) => env[name] !== 'true')
+  if (missing.length || flags.length) {
+    throw new Error(
+      'PROD-11 ist verpflichtend. ' +
+      (missing.length ? `Fehlende Konfiguration: ${missing.join(', ')}. ` : '') +
+      (flags.length ? `Fuer diesen schreibenden E-Mail-Test auf true setzen: ${flags.join(', ')}. ` : '') +
+      'Ein eigenes Testpostfach mit funktionierenden Empfaenger-Aliasen konfigurieren.',
+    )
+  }
+  testAddress(env.CADENCE_PROD_REQUEST_EMAIL!, 'configcheck')
+  const port = Number(env.CADENCE_PROD_IMAP_PORT || 993)
+  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Ungueltiger IMAP-Port.')
+}
+
 export function passwordLink(content: string): string | undefined {
   const links = content.replaceAll('&amp;', '&').match(/https?:\/\/[^\s<>"']+/g) || []
   for (const value of links) {
