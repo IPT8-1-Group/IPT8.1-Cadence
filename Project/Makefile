@@ -59,7 +59,10 @@ lint:
 	docker compose run --rm --no-deps frontend npx eslint src/__tests__/ e2e/vue.spec.ts vitest.config.ts
 
 prod-test:
-	cd ./Frontend && npx playwright test --config playwright.production.config.ts --headed
+	cd ./Frontend && npx playwright test --config playwright.production.config.ts
+
+prod-test-headed:
+	cd ./Frontend && npm run test:production -- --headed
 
 # frontend e2e tests
 e2e:

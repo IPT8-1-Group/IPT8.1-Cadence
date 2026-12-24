@@ -28,7 +28,7 @@ export function loginApi(email: string, password: string): Promise<LoginResponse
 }
 
 function sendSessionRequest(
-  endpoint: 'verify' | 'refresh' | 'logout',
+  endpoint: 'verify' | 'refresh',
   email: string,
   privateKey: string,
 ): Promise<AuthMessageResponse> {
@@ -47,8 +47,12 @@ export function refreshApi(email: string, privateKey: string) {
   return sendSessionRequest('refresh', email, privateKey)
 }
 
-export function logoutApi(email: string, privateKey: string) {
-  return sendSessionRequest('logout', email, privateKey)
+export function logoutApi(token: string): Promise<AuthMessageResponse> {
+  return apiFetch('/auth/logout', {
+    authenticated: false,
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+  })
 }
 
 export function getMeApi(savedToken?: string): Promise<MeResponse> {

@@ -265,3 +265,26 @@ it('[GROB-13] zeigt den Ladefehler und lädt die Klassenplanung beim Wiederholen
   expect(wrapper.find('[role="alert"]').exists()).toBe(false)
   expect(wrapper.text()).toContain('Klasse A')
 })
+
+it('[GROB-PROD-09] bietet nach Auswahl eines zweiten Wochentags das persistente Ziel 1 an', async () => {
+  const { wrapper, requests, render } = await setup([buildCourse(30, 1, 'Testklasse')])
+  await wrapper.get('button[aria-label="Wochentag hinzufügen"]').trigger('click')
+  await wrapper.get('select[aria-label="Wochentag auswählen"]').setValue('Dienstag')
+  await flushPromises()
+  await button(wrapper, 'Kurs hinzufügen').trigger('click')
+  await dialog(wrapper).get('input').setValue('Verschiebetest')
+  await dialog(wrapper).trigger('submit')
+  await flushPromises()
+  const move = wrapper.get<HTMLSelectElement>('select[aria-label="Inhalt verschieben: Verschiebetest"]')
+  expect([...move.element.options].map(option => option.value)).toContain('1')
+  await move.setValue('1')
+  await flushPromises()
+  expect(requests.find(({ path }) => path.endsWith('/layout'))).toMatchObject({
+    method: 'PUT',
+    body: { positions: [{ outlineId: 71, dayIndex: 1, position: 0 }] },
+  })
+  wrapper.unmount()
+  const reloaded = render()
+  await flushPromises()
+  expect(reloaded.get('[aria-label="Inhalte 2. Tag"]').text()).toContain('Verschiebetest')
+})

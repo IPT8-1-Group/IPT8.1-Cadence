@@ -203,6 +203,7 @@ function removeLearningObjective(index: number) {
           <div class="flex w-full flex-nowrap items-center gap-2 sm:w-auto sm:flex-wrap">
             <button
               @click="openUpdateModule"
+              aria-label="Modul bearbeiten"
               :disabled="!moduleData"
               type="button"
               class="focus-visible:outline-1 lift-hover flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-[var(--border-color)] bg-[var(--surface-color)] px-3 text-sm text-[var(--text-color)] shadow-sm min-h-11 flex-1 justify-center sm:min-h-0 sm:flex-none"
