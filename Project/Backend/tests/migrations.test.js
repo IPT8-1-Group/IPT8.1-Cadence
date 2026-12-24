@@ -65,10 +65,11 @@ test('delimiter parser preserves routine bodies, comments and quoted delimiters'
   assert.throws(() => splitSql("SELECT 'unfinished"), /offenes/);
 });
 
-test('all 14 delivered Cadence SQL files parse; stored procedures remain single statements', () => {
+test('all 15 delivered Cadence SQL files parse; stored procedures remain single statements', () => {
   const migrations = readMigrations(path.resolve(__dirname, '../../Database'));
-  assert.equal(migrations.length, 14);
-  assert.equal(migrations[0].statements.length, 7);
+  assert.equal(migrations.length, 15);
+  assert.equal(migrations.at(-1).name, '014_unify_user_roles.sql');
+  assert.equal(migrations[0].statements.length, 8);
   assert.equal(migrations.find((m) => m.name.startsWith('010_')).statements.length, 4);
   assert.equal(migrations.find((m) => m.name.startsWith('011_')).statements.length, 5);
   for (const migration of migrations) {
