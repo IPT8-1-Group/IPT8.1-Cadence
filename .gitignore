@@ -18,6 +18,7 @@ logs/
 
 test-results/
 test-results-integration/
+test-results-production/
 playwright-report-integration/
 playwright-report/
 
