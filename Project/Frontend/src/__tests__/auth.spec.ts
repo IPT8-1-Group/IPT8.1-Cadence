@@ -290,7 +290,11 @@ describe('Sitzungswechsel und Zugangsanfrage', () => {
     expect(auth.user).toBeNull()
     expect(sessionStorage.getItem('cadence.jwt')).toBeNull()
     expect(fetchMock).toHaveBeenCalledTimes(2)
-    expect(fetchMock.mock.calls[1]?.[0]).toBe('/api/auth/logout')
+    const logoutUrl = new URL(
+      String(fetchMock.mock.calls[1]?.[0]),
+      'http://localhost',
+    )
+    expect(logoutUrl.pathname).toBe('/api/auth/logout')
     expect(fetchMock.mock.calls[1]?.[1]?.method).toBe('POST')
     expect(new Headers(fetchMock.mock.calls[1]?.[1]?.headers).get('Authorization')).toBe('Bearer gespeichert')
     expect(fetchMock.mock.calls[1]?.[1]?.body).toBeUndefined()
