@@ -1,4 +1,4 @@
-.PHONY: b bh u s d dv r rh test test-frontend test-backend test-db lint e2e unittest-backend unittest-frontend integrationtest-frontend
+.PHONY: b bh u s d dv r rh test test-frontend test-backend test-db lint e2e unittest-backend unittest-frontend integrationtest-frontend prod-test
 
 # build
 b: test

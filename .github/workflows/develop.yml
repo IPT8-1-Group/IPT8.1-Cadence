@@ -147,6 +147,7 @@ jobs:
         working-directory: Project/Frontend
 
       - name: Produktionstests ausführen
+        working-directory: Project
         run: make prod-test
 
         
