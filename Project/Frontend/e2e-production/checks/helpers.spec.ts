@@ -1,5 +1,5 @@
 import { test, expect, type APIRequestContext } from '@playwright/test'
-import { originFrom, passwordLink, testAddress, origin } from '../support/settings'
+import { originFrom, passwordLink, testAddress, origin, assertOnboardingSettings } from '../support/settings'
 import { redact } from '../support/safe-reporter'
 import { raw, type Session } from '../support/api'
 import { ownsText, Resources } from '../support/resources'
@@ -109,4 +109,31 @@ test('cleanup stops on a failed child delete and does not cascade through its pa
   }) as APIRequestContext['fetch']
   await expect(scope.cleanup()).rejects.toThrow(/HTTP 500/)
   expect(deleted).toEqual([])
+})
+
+const onboardingEnv = {
+  CADENCE_PROD_ALLOW_WRITES: 'true',
+  CADENCE_PROD_ALLOW_ONBOARDING: 'true',
+  CADENCE_PROD_REQUEST_EMAIL: 'cd+{id}@example.test',
+  CADENCE_PROD_IMAP_HOST: 'imap.example.test',
+  CADENCE_PROD_IMAP_USER: 'cd@example.test',
+  CADENCE_PROD_IMAP_PASSWORD: 'test-only-password',
+}
+
+test('mandatory onboarding accepts complete configuration', () => {
+  expect(() => assertOnboardingSettings(onboardingEnv)).not.toThrow()
+})
+
+test('mandatory onboarding fails for every missing mailbox setting instead of skipping', () => {
+  for (const name of ['CADENCE_PROD_REQUEST_EMAIL', 'CADENCE_PROD_IMAP_HOST', 'CADENCE_PROD_IMAP_USER', 'CADENCE_PROD_IMAP_PASSWORD']) {
+    expect(() => assertOnboardingSettings({ ...onboardingEnv, [name]: '' })).toThrow(name)
+  }
+})
+
+test('mandatory onboarding requires explicit write flags and a unique recipient template', () => {
+  for (const name of ['CADENCE_PROD_ALLOW_WRITES', 'CADENCE_PROD_ALLOW_ONBOARDING']) {
+    expect(() => assertOnboardingSettings({ ...onboardingEnv, [name]: 'false' })).toThrow(name)
+  }
+  expect(() => assertOnboardingSettings({ ...onboardingEnv, CADENCE_PROD_REQUEST_EMAIL: 'existing@example.test' })).toThrow(/Platzhalter/)
+  expect(() => assertOnboardingSettings({ ...onboardingEnv, CADENCE_PROD_IMAP_PORT: 'invalid' })).toThrow(/IMAP-Port/)
 })

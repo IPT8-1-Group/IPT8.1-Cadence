@@ -150,7 +150,17 @@ async function refresh(req, res) {
 
 async function logout(req, res) {
   const { email, private_key } = req.body || {};
-  const loggedOut = await authService.logoutUser(email, private_key);
+  const authorization = req.headers.authorization;
+  const tokenHeader = req.headers['x-auth-token'];
+  // Preserve key-based logout for existing clients. An invalid explicit token
+  // must not fall back to the legacy authentication method.
+  const hasToken = authorization !== undefined || tokenHeader !== undefined;
+  const accessToken = authorization !== undefined
+    ? (typeof authorization === 'string' ? /^Bearer (\S+)$/i.exec(authorization)?.[1] : undefined)
+    : tokenHeader;
+  const loggedOut = hasToken
+    ? await authService.logoutSession(accessToken)
+    : await authService.logoutUser(email, private_key);
   if (!loggedOut) {
     return sendError(res, 401, 'TOKEN_INVALID', 'Die Sitzung ist ungültig oder bereits beendet.');
   }

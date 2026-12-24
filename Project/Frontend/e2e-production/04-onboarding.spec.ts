@@ -2,16 +2,16 @@ import fs from 'node:fs'
 import { randomBytes } from 'node:crypto'
 import { test, expect } from './support/fixtures'
 import { call, enter, assertStatus, responseFor, revoke, type Profile, type Session } from './support/api'
-import { onboarding, writes, required, testAddress } from './support/settings'
+import { assertOnboardingSettings, required, testAddress } from './support/settings'
 import { TestInbox } from './support/inbox'
 
 type AccessRequest = { id: number; email: string; firstName?: string; first_name?: string; status: string }
 
-test.skip(!writes || !onboarding,
-  'Erzeugt eine dauerhafte Testanfrage und ein danach deaktiviertes Konto. CADENCE_PROD_ALLOW_WRITES=true und CADENCE_PROD_ALLOW_ONBOARDING=true erforderlich.')
+// PROD-11 is mandatory: missing configuration fails instead of skipping it.
 
 test('[PROD-11] Zugangsanfrage, Adminfreigabe, echte E-Mail und Passwort-Link bis zum Login', async ({ page, browser, accounts }, testInfo) => {
   test.setTimeout(180_000)
+  assertOnboardingSettings()
   const nonce = randomBytes(6).toString('hex')
   const marker = `CD-TEST-${nonce}`
   const email = testAddress(required('CADENCE_PROD_REQUEST_EMAIL'), nonce)

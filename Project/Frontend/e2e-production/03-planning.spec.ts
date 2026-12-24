@@ -21,7 +21,7 @@ test.describe('Eigene, kurzlebige Planungsdaten', () => {
 
     await page.goto(`/moduledetail/${module.id}`)
     await expect(page.getByRole('heading', { level: 1 }).filter({ hasText: resources.code })).toBeVisible()
-    await page.getByRole('button', { name: 'Bearbeiten', exact: true }).click()
+    await page.getByRole('button', { name: 'Modul bearbeiten', exact: true }).click()
     const edit = page.getByRole('dialog', { name: 'Modul bearbeiten', exact: true })
     const title = `${resources.marker} Aktualisiert`
     await edit.getByPlaceholder('z. B. Verteilte Systeme', { exact: true }).fill(title)
@@ -82,6 +82,10 @@ test.describe('Eigene, kurzlebige Planungsdaten', () => {
     const day1 = await resources.day(course.id)
     const day2 = await resources.day(course.id)
     await enter(page, accounts.user, `/outlinePlanning/${module.id}`)
+    // Content groups follow selected weekdays, not the number of class dates.
+    await page.getByRole('button', { name: 'Wochentag hinzufügen', exact: true }).click()
+    await page.getByRole('combobox', { name: 'Wochentag auswählen', exact: true }).selectOption('Dienstag')
+    await expect(page.getByRole('button', { name: 'Dienstag entfernen', exact: true })).toBeVisible()
     await page.getByRole('button', { name: 'Kurs hinzufügen', exact: true }).click()
     const create = page.getByRole('dialog', { name: 'Kurs hinzufügen', exact: true })
     await create.getByLabel('Titel', { exact: true }).fill(`${resources.marker} Thema`)
@@ -94,9 +98,12 @@ test.describe('Eigene, kurzlebige Planungsdaten', () => {
     await expect(create).toBeHidden()
     const move = page.getByRole('combobox', { name: `Inhalt verschieben: ${outline.title}`, exact: true })
     await expect(move).toBeVisible()
-    const moved = responseFor(page, 'PUT', `/grobplanung/module/${module.id}/layout`)
-    await move.selectOption('1')
-    await assertStatus(await moved, 200)
+    await expect(move.locator('option[value="1"]')).toHaveCount(1)
+    const [moved] = await Promise.all([
+      responseFor(page, 'PUT', `/grobplanung/module/${module.id}/layout`),
+      move.selectOption('1'),
+    ])
+    await assertStatus(moved, 200)
     await page.reload()
     await expect(page.locator('tbody[data-planning-day="1"]').getByRole('combobox', {
       name: `Inhalt verschieben: ${outline.title}`, exact: true,

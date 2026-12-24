@@ -129,6 +129,21 @@ jobs:
     timeout-minutes: 10
     needs: [deploy]
     runs-on: ubuntu-22.04
+    env:
+      CADENCE_PROD_URL: https://cadence.bbzwinf.ch
+      CADENCE_PROD_EXPECTED_COMMIT: ${{ github.sha }}
+      CADENCE_PROD_ALLOW_WRITES: "true"
+      CADENCE_PROD_ALLOW_ONBOARDING: "true"
+      CADENCE_PROD_USER_EMAIL: ${{ secrets.CADENCE_PROD_USER_EMAIL }}
+      CADENCE_PROD_USER_PASSWORD: ${{ secrets.CADENCE_PROD_USER_PASSWORD }}
+      CADENCE_PROD_ADMIN_EMAIL: ${{ secrets.CADENCE_PROD_ADMIN_EMAIL }}
+      CADENCE_PROD_ADMIN_PASSWORD: ${{ secrets.CADENCE_PROD_ADMIN_PASSWORD }}
+      CADENCE_PROD_REQUEST_EMAIL: ${{ secrets.CADENCE_PROD_REQUEST_EMAIL }}
+      CADENCE_PROD_IMAP_HOST: ${{ secrets.CADENCE_PROD_IMAP_HOST }}
+      CADENCE_PROD_IMAP_PORT: "993"
+      CADENCE_PROD_IMAP_USER: ${{ secrets.CADENCE_PROD_IMAP_USER }}
+      CADENCE_PROD_IMAP_PASSWORD: ${{ secrets.CADENCE_PROD_IMAP_PASSWORD }}
+      CADENCE_PROD_IMAP_FOLDER: INBOX
     steps:
       - uses: actions/checkout@v4
 
@@ -147,6 +162,5 @@ jobs:
         working-directory: Project/Frontend
 
       - name: Produktionstests ausführen
+        working-directory: Project
         run: make prod-test
-
-        

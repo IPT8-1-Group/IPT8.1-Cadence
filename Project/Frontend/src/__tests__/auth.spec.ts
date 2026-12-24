@@ -274,8 +274,10 @@ describe('Sitzungswechsel und Zugangsanfrage', () => {
     },
   )
 
-  it('[AUTH-03/07] stellt ein Profil wieder her und meldet nach Reload lokal ab', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(Response.json({ user: adminUser }))
+  it('[AUTH-03/07] stellt ein Profil wieder her und widerruft nach Reload die Serversitzung', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(Response.json({ user: adminUser }))
+      .mockResolvedValueOnce(Response.json({ message: 'Logged out' }))
     vi.stubGlobal('fetch', fetchMock)
     const auth = useAuthStore()
     sessionStorage.setItem('cadence.jwt', 'gespeichert')
@@ -287,7 +289,16 @@ describe('Sitzungswechsel und Zugangsanfrage', () => {
     expect(await auth.logout()).toBe(true)
     expect(auth.user).toBeNull()
     expect(sessionStorage.getItem('cadence.jwt')).toBeNull()
-    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    const logoutUrl = new URL(
+      String(fetchMock.mock.calls[1]?.[0]),
+      'http://localhost',
+    )
+    expect(logoutUrl.pathname).toBe('/api/auth/logout')
+    expect(fetchMock.mock.calls[1]?.[1]?.method).toBe('POST')
+    expect(new Headers(fetchMock.mock.calls[1]?.[1]?.headers).get('Authorization')).toBe('Bearer gespeichert')
+    expect(fetchMock.mock.calls[1]?.[1]?.body).toBeUndefined()
+    expect(sessionStorage.length).toBe(0)
   })
 
   it.each([

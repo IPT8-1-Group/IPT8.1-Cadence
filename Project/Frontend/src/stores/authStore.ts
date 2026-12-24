@@ -124,14 +124,13 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function logout(): Promise<boolean> {
-    const sessionEmail = email.value
-    const sessionKey = privateKey
+    const sessionToken = token.value
     const version = sessionVersion
 
     const success = await runRequest(async () => {
-      if (sessionEmail && sessionKey) {
+      if (sessionToken) {
         try {
-          await logoutApi(sessionEmail, sessionKey)
+          await logoutApi(sessionToken)
         } catch (cause) {
           if (!(cause instanceof ApiError) || cause.status !== 401) throw cause
         }

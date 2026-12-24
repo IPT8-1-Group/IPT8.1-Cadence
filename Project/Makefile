@@ -1,4 +1,4 @@
-.PHONY: b bh u s d dv r rh test test-frontend test-backend test-db lint e2e unittest-backend unittest-frontend integrationtest-frontend
+.PHONY: b bh u s d dv r rh test test-frontend test-backend test-db lint e2e unittest-backend unittest-frontend integrationtest-frontend prod-test
 
 # build
 b: test
@@ -59,7 +59,10 @@ lint:
 	docker compose run --rm --no-deps frontend npx eslint src/__tests__/ e2e/vue.spec.ts vitest.config.ts
 
 prod-test:
-	cd ./Frontend && npx playwright test --config playwright.production.config.ts --headed
+	cd ./Frontend && npx playwright test --config playwright.production.config.ts
+
+prod-test-headed:
+	cd ./Frontend && npm run test:production -- --headed
 
 # frontend e2e tests
 e2e:
