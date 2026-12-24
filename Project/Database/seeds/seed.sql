@@ -2,15 +2,15 @@
 -- User
 -- Platzhalter-Hash: SHA2('Test1234!', 256) ergibt 64 Hex-Zeichen (passt in CHAR(64)).
 -- Ersetzen durch Hashes der Backend-Hash-Funktion, sonst funktioniert der Login nicht.
--- Rollennamen (admin/teacher/student) sind Beispiele und müssen zum Backend passen.
+-- Berechtigungsrollen: admin und user; die berufliche Funktion steht in job_title.
 -- Profilfelder (first_name, last_name, institution, job_title) sind Beispielwerte.
 -- reset_token und reset_token_expires bleiben NULL (werden vom Backend gesetzt).
 -- ---------------------------------------------------------------
 INSERT INTO `User` (id, email, password_hash, `role`, first_name, last_name, institution, job_title, active) VALUES
     (1, 'tester@example.com',   SHA2('Test1234!', 256), 'admin',   'Alex', 'Admin',    'Beispiel Schule', 'Administrator', TRUE),
-    (2, 'teacher@example.com',  SHA2('Test1234!', 256), 'teacher', 'Tina', 'Teacher',  'Beispiel Schule', 'Dozentin',      TRUE),
-    (3, 'student@example.com',  SHA2('Test1234!', 256), 'student', 'Sam',  'Student',  'Beispiel Schule', 'Student',       TRUE),
-    (4, 'inactive@example.com', SHA2('Test1234!', 256), 'student', 'Ina',  'Inactive', 'Beispiel Schule', 'Student',       FALSE);
+    (2, 'teacher@example.com',  SHA2('Test1234!', 256), 'user',    'Tina', 'Teacher',  'Beispiel Schule', 'Dozentin',      TRUE),
+    (3, 'student@example.com',  SHA2('Test1234!', 256), 'user',    'Sam',  'Student',  'Beispiel Schule', 'Student',       TRUE),
+    (4, 'inactive@example.com', SHA2('Test1234!', 256), 'user',    'Ina',  'Inactive', 'Beispiel Schule', 'Student',       FALSE);
 
 -- ---------------------------------------------------------------
 -- AccessRequest
