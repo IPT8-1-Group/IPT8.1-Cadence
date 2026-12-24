@@ -36,7 +36,7 @@ async function updateUser(req, res) {
   }
 
   if ((active !== undefined && typeof active !== 'boolean') ||
-      (role !== undefined && !['admin', 'user', 'teacher', 'student'].includes(role))) return sendError(res, 400, 'INVALID_USER', 'Ungültige Rolle oder Aktivstatus.');
+      (role !== undefined && !['admin', 'user'].includes(role))) return sendError(res, 400, 'INVALID_USER', 'Ungültige Rolle oder Aktivstatus.');
   for (const [value, limit] of [[firstName,100], [lastName,100], [institution,150], [jobTitle,100]]) {
     if (value !== undefined && (typeof value !== 'string' || value.length > limit)) return sendError(res, 400, 'INVALID_PROFILE', 'Ungültige Profilangaben.');
   }
@@ -54,4 +54,3 @@ module.exports = {
   getUserById,
   updateUser,
 };
-
